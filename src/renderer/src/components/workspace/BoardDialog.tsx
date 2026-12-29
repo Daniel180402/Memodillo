@@ -186,7 +186,7 @@ export function BoardDialog({
         {removed.map((item) => {
           const count = held(item.column)
           return (
-            <div key={item.column.id} className="mb-2 flex items-center gap-2 rounded-xl border border-line bg-raised px-3 py-2">
+            <div key={item.column.id} className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-raised px-3 py-2">
               <span className="min-w-0 flex-1 text-[13px]">
                 “{item.column.name}” ha {count} task: {count === 1 ? 'spostalo' : 'spostali'} in
               </span>
