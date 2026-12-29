@@ -23,11 +23,11 @@ await build({
   format: 'esm',
   alias: { '@shared': join(here, '..', 'src', 'shared') },
   // Prebuilt .node binaries cannot be bundled; load them from node_modules.
-  external: ['@evan/opus'],
+  external: ['@evan/opus', 'yaml'],
   logLevel: 'warning'
 })
 
-const files = ['unit.test.mjs']
+const files = ['unit.test.mjs', 'vault.test.mjs']
 if (process.argv.includes('--integration')) files.push('integration.test.mjs')
 
 let failed = 0
