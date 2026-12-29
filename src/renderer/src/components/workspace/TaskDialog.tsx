@@ -1,12 +1,13 @@
 import { Check, Copy, ExternalLink, FileText, Mic, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
-import { TASK_STATUSES, reminderText } from '@shared/tasks'
-import type { Folder, NoteMeta, PageMeta, Task, TaskStatus } from '@shared/types'
+import { DEFAULT_BOARD, equivalent, placeById, type Place } from '@shared/boards'
+import { reminderText } from '@shared/tasks'
+import type { Board, NoteMeta, PageMeta, Project, Task } from '@shared/types'
 import { Modal } from './ui'
 
 export type TaskDraft = Pick<
   Task,
-  'title' | 'projectId' | 'status' | 'people' | 'link' | 'note' | 'recordings' | 'pages'
+  'title' | 'projectId' | 'status' | 'boardId' | 'columnId' | 'people' | 'link' | 'note' | 'recordings' | 'pages'
 >
 
 export function TaskDialog({
@@ -24,7 +25,7 @@ export function TaskDialog({
   /** The task being edited; null for a new one. */
   task: Task | null
   initial: TaskDraft
-  projects: Folder[]
+  projects: Project[]
   recordings: NoteMeta[]
   pages: PageMeta[]
   onSave: (draft: TaskDraft) => Promise<void>
@@ -38,6 +39,17 @@ export function TaskDialog({
   const [saving, setSaving] = useState(false)
   const [copied, setCopied] = useState(false)
   const set = (changes: Partial<TaskDraft>): void => setDraft((previous) => ({ ...previous, ...changes }))
+
+  const boardsOf = (projectId: string | null): Board[] =>
+    projects.find((project) => project.id === projectId)?.boards ?? [DEFAULT_BOARD]
+  const boards = boardsOf(draft.projectId)
+  const places = boards.flatMap((board) => board.columns.map((column) => ({ board, column })))
+  const place = placeById(boards, draft.boardId, draft.columnId) ?? places[0]
+  const moveTo = ({ board, column }: Place): Partial<TaskDraft> => ({
+    boardId: board.id,
+    columnId: column.id,
+    status: column.kind
+  })
 
   const names = people.split(',').map((name) => name.trim()).filter(Boolean)
   const link = draft.link.trim()
@@ -75,7 +87,13 @@ export function TaskDialog({
         <div className="grid-2">
           <label className="field">
             <span>Progetto</span>
-            <select value={draft.projectId ?? ''} onChange={(event) => set({ projectId: event.target.value || null })}>
+            <select
+              value={draft.projectId ?? ''}
+              onChange={(event) => {
+                const projectId = event.target.value || null
+                set({ projectId, ...moveTo(equivalent(boardsOf(projectId), place)) })
+              }}
+            >
               <option value="">Senza progetto</option>
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
@@ -86,12 +104,26 @@ export function TaskDialog({
           </label>
           <label className="field">
             <span>Stato</span>
-            <select value={draft.status} onChange={(event) => set({ status: event.target.value as TaskStatus })}>
-              {TASK_STATUSES.map((status) => (
-                <option key={status.id} value={status.id}>
-                  {status.label}
-                </option>
-              ))}
+            <select
+              value={places.findIndex(({ board, column }) => board === place.board && column === place.column)}
+              onChange={(event) => set(moveTo(places[Number(event.target.value)]))}
+            >
+              {boards.map((board) => {
+                const options = places.map((option, index) =>
+                  option.board === board ? (
+                    <option key={option.column.id} value={index}>
+                      {option.column.name}
+                    </option>
+                  ) : null
+                )
+                return boards.length > 1 ? (
+                  <optgroup key={board.id} label={board.name}>
+                    {options}
+                  </optgroup>
+                ) : (
+                  options
+                )
+              })}
             </select>
           </label>
         </div>

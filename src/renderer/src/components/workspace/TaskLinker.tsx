@@ -1,6 +1,5 @@
 import { Plus, SquareKanban, X } from 'lucide-react'
 import { useState } from 'react'
-import { TASK_STATUSES } from '@shared/tasks'
 import type { Task } from '@shared/types'
 import { Chip } from './ui'
 
@@ -50,7 +49,7 @@ export function TaskLinker({
                 <SquareKanban size={13} className="shrink-0" />
                 <span className="truncate">{task.title}</span>
                 <span className="shrink-0 text-faint">
-                  {TASK_STATUSES.find((status) => status.id === task.status)?.label}
+                  {task.columnName}
                 </span>
               </Chip>
               <button

@@ -12,21 +12,24 @@ export function IconButton({
   label,
   onClick,
   children,
-  className
+  className,
+  disabled
 }: {
   label: string
   onClick: () => void
   children: ReactNode
   className?: string
+  disabled?: boolean
 }): React.JSX.Element {
   return (
     <button
       type="button"
       title={label}
       aria-label={label}
+      disabled={disabled}
       onClick={onClick}
       className={cn(
-        'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-field hover:text-ink focus-visible:outline-2 focus-visible:outline-accent',
+        'inline-flex size-8 disabled:pointer-events-none disabled:opacity-35 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-field hover:text-ink focus-visible:outline-2 focus-visible:outline-accent',
         className
       )}
     >

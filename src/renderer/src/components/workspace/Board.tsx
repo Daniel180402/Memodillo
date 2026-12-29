@@ -5,30 +5,35 @@ import {
 import { Clock, ExternalLink, FileText, Mic, Plus } from 'lucide-react'
 import { MotionConfig, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+import { colorOf } from '@shared/boards'
 import { TASK_STATUSES, idleDays, isStale } from '@shared/tasks'
-import type { Folder, Task, TaskStatus } from '@shared/types'
+import type { BoardColumn, ColumnColor, Folder, Task } from '@shared/types'
 import { cn } from './ui'
 
-const DOT: Record<TaskStatus, string> = {
-  todo: 'bg-accent',
-  doing: 'bg-warning',
-  waiting: 'bg-faint',
-  done: 'bg-success'
+export const DOT: Record<ColumnColor, string> = {
+  orange: 'bg-accent',
+  yellow: 'bg-warning',
+  green: 'bg-success',
+  blue: 'bg-sky-500',
+  violet: 'bg-violet-500',
+  red: 'bg-danger',
+  grey: 'bg-faint'
 }
 
 /** The oldest news first, so what is stuck stays on top; closed ones by most recent. */
-function inOrder(tasks: Task[], status: TaskStatus): Task[] {
-  return tasks
-    .filter((task) => task.status === status)
-    .sort((a, b) =>
-      status === 'done' ? (b.doneAt ?? 0) - (a.doneAt ?? 0) : a.createdAt - b.createdAt
-    )
+function inOrder(tasks: Task[], column: BoardColumn): Task[] {
+  return [...tasks].sort((a, b) =>
+    column.kind === 'done' ? (b.doneAt ?? 0) - (a.doneAt ?? 0) : a.createdAt - b.createdAt
+  )
 }
 
 /** Closed tasks shown before asking for the rest. */
 const CLOSED_SHOWN = 20
 
 export function Board({
+  columns,
+  columnOf,
+  accepts,
   tasks,
   projects,
   showProject,
@@ -36,21 +41,27 @@ export function Board({
   onMove,
   onAdd
 }: {
+  columns: BoardColumn[]
+  /** The id of the column a task is shown in. */
+  columnOf: (task: Task) => string
+  /** Whether a task can be dropped in a column. */
+  accepts: (taskId: string, column: BoardColumn) => boolean
   tasks: Task[]
   projects: Folder[]
   showProject: boolean
   onOpen: (task: Task) => void
-  onMove: (id: string, status: TaskStatus) => void
-  onAdd: (status: TaskStatus) => void
+  onMove: (id: string, column: BoardColumn) => void
+  onAdd: (column: BoardColumn) => void
 }): React.JSX.Element {
   return (
     <MotionConfig reducedMotion="user" transition={{ duration: 0.18 }}>
       <div className="grid min-h-0 flex-1 auto-cols-[minmax(200px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2">
-        {TASK_STATUSES.map((status) => (
+        {columns.map((column) => (
           <Column
-            key={status.id}
-            status={status}
-            tasks={inOrder(tasks, status.id)}
+            key={column.id}
+            column={column}
+            accepts={accepts}
+            tasks={inOrder(tasks.filter((task) => columnOf(task) === column.id), column)}
             projects={projects}
             showProject={showProject}
             onOpen={onOpen}
@@ -64,7 +75,8 @@ export function Board({
 }
 
 function Column({
-  status,
+  column,
+  accepts,
   tasks,
   projects,
   showProject,
@@ -72,17 +84,19 @@ function Column({
   onMove,
   onAdd
 }: {
-  status: (typeof TASK_STATUSES)[number]
+  column: BoardColumn
+  accepts: (taskId: string, column: BoardColumn) => boolean
   tasks: Task[]
   projects: Folder[]
   showProject: boolean
   onOpen: (task: Task) => void
-  onMove: (id: string, status: TaskStatus) => void
-  onAdd: (status: TaskStatus) => void
+  onMove: (id: string, column: BoardColumn) => void
+  onAdd: (column: BoardColumn) => void
 }): React.JSX.Element {
   const element = useRef<HTMLElement>(null)
-  const move = useRef(onMove)
-  move.current = onMove
+  // Read when a card is dropped, so that listening does not start over at every render.
+  const latest = useRef({ onMove, accepts, column })
+  latest.current = { onMove, accepts, column }
   const [over, setOver] = useState(false)
   const [showAll, setShowAll] = useState(false)
 
@@ -90,36 +104,38 @@ function Column({
     if (!element.current) return undefined
     return dropTargetForElements({
       element: element.current,
-      canDrop: ({ source }) => typeof source.data.taskId === 'string',
+      canDrop: ({ source }) =>
+        typeof source.data.taskId === 'string' && latest.current.accepts(source.data.taskId, latest.current.column),
       onDragEnter: () => setOver(true),
       onDragLeave: () => setOver(false),
       onDrop: ({ source }) => {
         setOver(false)
-        if (source.data.status !== status.id) move.current(source.data.taskId as string, status.id)
+        if (source.data.columnId !== column.id) latest.current.onMove(source.data.taskId as string, latest.current.column)
       }
     })
-  }, [status.id])
+  }, [column.id])
 
-  const shown = status.id === 'done' && !showAll ? tasks.slice(0, CLOSED_SHOWN) : tasks
+  const usual = TASK_STATUSES.find((status) => status.id === column.kind)
+  const shown = column.kind === 'done' && !showAll ? tasks.slice(0, CLOSED_SHOWN) : tasks
 
   return (
     <section
       ref={element}
-      aria-label={status.label}
+      aria-label={column.name}
       className={cn(
         'flex min-h-60 min-w-0 flex-col rounded-2xl border border-line bg-panel transition-colors',
         over && 'border-accent bg-accent-soft'
       )}
     >
       <header className="flex items-center gap-2 px-3.5 pt-3 pb-2">
-        <span className={cn('size-2 rounded-full', DOT[status.id])} />
-        <span className="text-[13px] font-semibold">{status.label}</span>
+        <span className={cn('size-2 rounded-full', DOT[colorOf(column)])} />
+        <span className="min-w-0 truncate text-[13px] font-semibold" title={column.name}>{column.name}</span>
         <span className="text-[12px] text-faint tabular-nums">{tasks.length}</span>
         <button
           type="button"
-          title={`Nuovo task: ${status.label}`}
-          aria-label={`Nuovo task: ${status.label}`}
-          onClick={() => onAdd(status.id)}
+          title={`Nuovo task: ${column.name}`}
+          aria-label={`Nuovo task: ${column.name}`}
+          onClick={() => onAdd(column)}
           className="ml-auto inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-faint hover:bg-field hover:text-ink"
         >
           <Plus size={15} />
@@ -130,11 +146,12 @@ function Column({
           <Card
             key={task.id}
             task={task}
+            columnId={column.id}
             project={showProject ? projects.find((project) => project.id === task.projectId)?.name : undefined}
             onOpen={() => onOpen(task)}
           />
         ))}
-        {tasks.length === 0 && <p className="m-0 px-2 py-4 text-[12.5px] text-faint">{status.hint}</p>}
+        {tasks.length === 0 && <p className="m-0 px-2 py-4 text-[12.5px] text-faint">{usual?.label === column.name ? usual.hint : 'Nessun task'}</p>}
         {shown.length < tasks.length && (
           <button type="button" className="btn btn--ghost" onClick={() => setShowAll(true)}>
             Mostra altri {tasks.length - shown.length}
@@ -147,10 +164,12 @@ function Column({
 
 function Card({
   task,
+  columnId,
   project,
   onOpen
 }: {
   task: Task
+  columnId: string
   project?: string
   onOpen: () => void
 }): React.JSX.Element {
@@ -161,11 +180,11 @@ function Card({
     if (!element.current) return undefined
     return draggable({
       element: element.current,
-      getInitialData: () => ({ taskId: task.id, status: task.status }),
+      getInitialData: () => ({ taskId: task.id, columnId }),
       onDragStart: () => setDragging(true),
       onDrop: () => setDragging(false)
     })
-  }, [task.id, task.status])
+  }, [task.id, columnId])
 
   const now = Date.now()
   const days = idleDays(task, now)

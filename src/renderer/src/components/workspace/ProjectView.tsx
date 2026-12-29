@@ -1,8 +1,8 @@
 import { Tabs } from '@base-ui/react/tabs'
-import { FileText, FolderOpen, Mic, Plus, SquareKanban } from 'lucide-react'
+import { Columns3, FileText, FolderOpen, Mic, Plus, SquareKanban } from 'lucide-react'
 import { useMemo } from 'react'
-import { TASK_STATUSES } from '@shared/tasks'
-import type { Library, Task, TaskStatus, Workspace } from '@shared/types'
+import { DEFAULT_BOARD } from '@shared/boards'
+import type { Board as BoardModel, Library, Task, TaskPatch, Workspace } from '@shared/types'
 import { formatDate, formatDuration } from '../../format'
 import { ALL_NOTES, UNFILED } from '../Sidebar'
 import { Armadillo } from './Armadillo'
@@ -39,6 +39,9 @@ export function ProjectView({
   onTab,
   filters: { query, person },
   onFilter,
+  boardId,
+  onBoard,
+  onEditBoard,
   onOpenTask,
   onOpenPage,
   onOpenRecording,
@@ -55,11 +58,16 @@ export function ProjectView({
   onTab: (tab: ProjectTab) => void
   filters: Filters
   onFilter: (change: Partial<Filters>) => void
+  /** The board on show, for a project with several. */
+  boardId: string | undefined
+  onBoard: (id: string) => void
+  /** Null for a new one. */
+  onEditBoard: (board: BoardModel | null) => void
   onOpenTask: (task: Task) => void
   onOpenPage: (id: string) => void
   onOpenRecording: (id: string) => void
-  onMoveTask: (id: string, status: TaskStatus) => void
-  onNewTask: (status: TaskStatus) => void
+  onMoveTask: (id: string, to: Pick<TaskPatch, 'status' | 'boardId' | 'columnId'>) => void
+  onNewTask: (place: Pick<TaskPatch, 'status' | 'boardId' | 'columnId'>) => void
   onNewPage: () => void
   onNewRecording: () => void
   onImported: () => void
@@ -103,9 +111,7 @@ export function ProjectView({
     title: task.title,
     when: Math.max(task.lastActivityAt ?? 0, task.createdAt),
     projectId: task.projectId,
-    detail: [TASK_STATUSES.find((status) => status.id === task.status)?.label, task.people.join(', ')]
-      .filter(Boolean)
-      .join(' · '),
+    detail: [task.columnName, task.people.join(', ')].filter(Boolean).join(' · '),
     text: task.note,
     task
   }))
@@ -157,6 +163,12 @@ export function ProjectView({
     else onOpenRecording(entry.id)
   }
 
+  /** Null across projects and for unfiled tasks, which have the usual columns. */
+  const project = workspace.projects.find((candidate) => candidate.id === selection) ?? null
+  const board = project?.boards.find((candidate) => candidate.id === boardId) ?? project?.boards[0] ?? null
+  const boardsOf = (projectId: string | null): BoardModel[] =>
+    workspace.projects.find((candidate) => candidate.id === projectId)?.boards ?? [DEFAULT_BOARD]
+
   const untouched =
     workspace.projects.length + workspace.tasks.length + workspace.pages.length + library.notes.length === 0
 
@@ -174,7 +186,7 @@ export function ProjectView({
           <FolderOpen size={16} />
         </IconButton>
         <span className="spacer" />
-        <button type="button" className="btn inline-flex items-center gap-1.5" onClick={() => onNewTask('todo')}>
+        <button type="button" className="btn inline-flex items-center gap-1.5" onClick={() => onNewTask(tab === 'board' && board ? { boardId: board.id } : {})}>
           <Plus size={15} /> Task
         </button>
         <button type="button" className="btn inline-flex items-center gap-1.5" onClick={onNewPage}>
@@ -205,6 +217,41 @@ export function ProjectView({
         />
       </div>
 
+      {tab === 'board' && project && board && (
+        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Board del progetto">
+          {project.boards.length > 1 &&
+            project.boards.map((item) => (
+              <Chip key={item.id} active={item === board} onClick={() => onBoard(item.id)}>
+                <span className="truncate">{item.name}</span>
+                <span className="text-faint tabular-nums">
+                  {scoped.tasks.filter((task) => task.boardId === item.id && task.status !== 'done').length}
+                </span>
+              </Chip>
+            ))}
+          <button
+            type="button"
+            className="btn btn--ghost inline-flex items-center gap-1.5 py-1 text-[12.5px]"
+            onClick={() => onEditBoard(board)}
+          >
+            <Columns3 size={14} /> Modifica colonne
+          </button>
+          <button
+            type="button"
+            className="btn btn--ghost inline-flex items-center gap-1.5 py-1 text-[12.5px]"
+            onClick={() => onEditBoard(null)}
+          >
+            <Plus size={14} /> Nuova board
+          </button>
+        </div>
+      )}
+      {tab === 'board' && !project && workspace.projects.length > 0 && (
+        <p className="m-0 mb-3 text-[12.5px] text-faint">
+          {everything
+            ? 'Qui i task di tutte le board, raggruppati per tipo. Per cambiare le colonne apri un progetto.'
+            : 'Per avere colonne su misura, sposta i task in un progetto.'}
+        </p>
+      )}
+
       {people.length > 0 && (tab === 'all' || tab === 'board') && (
         <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filtra per persona">
           {people.map((name) => (
@@ -222,12 +269,23 @@ export function ProjectView({
           </div>
         ) : tab === 'board' ? (
           <Board
-            tasks={tasks}
+            key={board ? `${selection}/${board.id}` : 'usual'}
+            columns={(board ?? DEFAULT_BOARD).columns}
+            columnOf={(task) => (board ? task.columnId : task.status)}
+            accepts={(id, column) => {
+              if (board) return true
+              const task = workspace.tasks.find((candidate) => candidate.id === id)
+              const home = boardsOf(task?.projectId ?? null).find((candidate) => candidate.id === task?.boardId)
+              return home?.columns.some((candidate) => candidate.kind === column.kind) ?? false
+            }}
+            tasks={board ? tasks.filter((task) => task.boardId === board.id) : tasks}
             projects={workspace.projects}
             showProject={everything}
             onOpen={onOpenTask}
-            onMove={onMoveTask}
-            onAdd={onNewTask}
+            onMove={(id, column) =>
+              onMoveTask(id, board ? { boardId: board.id, columnId: column.id } : { status: column.kind })
+            }
+            onAdd={(column) => onNewTask(board ? { boardId: board.id, columnId: column.id } : { status: column.kind })}
           />
         ) : listed.length === 0 ? (
           <div className="empty">

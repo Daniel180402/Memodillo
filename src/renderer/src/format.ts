@@ -29,3 +29,8 @@ export function timecode(ms: number): string {
   const total = Math.floor(ms / 1000)
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
+
+/** What went wrong, without the wrapping Electron adds between processes. */
+export function errorText(error: unknown): string {
+  return error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(error)
+}

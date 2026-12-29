@@ -16,7 +16,7 @@ import type {
   Segment,
   Task,
   TaskPatch,
-  TaskStatus,
+  Board,
   Workspace,
   WhisperStatus
 } from '@shared/types'
@@ -31,13 +31,15 @@ import {
   type DiarizationStatus,
   type StorageReport
 } from './components/SettingsView'
+import { BoardDialog } from './components/workspace/BoardDialog'
 import { PageView } from './components/workspace/PageView'
 import { ProjectView, type Filters, type ProjectTab } from './components/workspace/ProjectView'
 import { TaskDialog, type TaskDraft } from './components/workspace/TaskDialog'
 import { TaskLinker } from './components/workspace/TaskLinker'
 import { BackButton } from './components/workspace/ui'
+import { DEFAULT_BOARD, columnOfKind } from '@shared/boards'
 import { step, visit, type Trail } from '@shared/trail'
-import { timecode } from './format'
+import { errorText, timecode } from './format'
 
 /** Screens with a fixed name; the others are called after what they show. */
 const SCREEN_NAMES = {
@@ -98,6 +100,9 @@ export function App(): React.JSX.Element {
   const [openPage, setOpenPage] = useState<Page | null>(null)
   /** The task on show, or the blank one being written. */
   const [taskDialog, setTaskDialog] = useState<{ task: Task | null; initial: TaskDraft } | null>(null)
+  /** The board on show in each project that has several. */
+  const [boardShown, setBoardShown] = useState<Record<string, string>>({})
+  const [boardDialog, setBoardDialog] = useState<{ projectId: string; board: Board | null } | null>(null)
   const [whisper, setWhisper] = useState<WhisperStatus | null>(null)
   const [providers, setProviders] = useState<ProviderView[]>([])
   /** Summary service for the next recording; starts as the default, never saved. */
@@ -214,7 +219,7 @@ export function App(): React.JSX.Element {
   }, [])
 
   const showError = useCallback((error: unknown): void => {
-    setFatal(error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(error))
+    setFatal(errorText(error))
   }, [])
 
   useEffect(() => {
@@ -239,7 +244,7 @@ export function App(): React.JSX.Element {
   }, [])
 
   // Alt+arrow (with Command on a Mac) and the side buttons of a mouse.
-  const dialogOpen = taskDialog !== null
+  const dialogOpen = taskDialog !== null || boardDialog !== null
   useEffect(() => {
     if (dialogOpen) return undefined
     const mac = /Mac/.test(navigator.platform)
@@ -647,11 +652,45 @@ export function App(): React.JSX.Element {
   const currentProject = selection === ALL_NOTES || selection === UNFILED ? null : selection
 
   const editTask = (task: Task): void => setTaskDialog({ task, initial: task })
-  const newTask = (status: TaskStatus): void =>
+  const newTask = (place: Pick<TaskPatch, 'status' | 'boardId' | 'columnId'>): void => {
+    const boards = workspace.projects.find((project) => project.id === currentProject)?.boards ?? [DEFAULT_BOARD]
+    const board = boards.find((candidate) => candidate.id === place.boardId) ?? boards[0]
+    const column =
+      board.columns.find((candidate) => candidate.id === place.columnId) ?? columnOfKind(board, place.status ?? 'todo')
     setTaskDialog({
       task: null,
-      initial: { title: '', projectId: currentProject, status, people: [], link: '', note: '', recordings: [], pages: [] }
+      initial: {
+        title: '',
+        projectId: currentProject,
+        status: column.kind,
+        boardId: board.id,
+        columnId: column.id,
+        people: [],
+        link: '',
+        note: '',
+        recordings: [],
+        pages: []
+      }
     })
+  }
+
+  const deleteBoard = async (projectId: string, board: Board): Promise<void> => {
+    const rest = workspace.projects.find((project) => project.id === projectId)?.boards.filter((other) => other.id !== board.id)
+    const count = workspace.tasks.filter((task) => task.projectId === projectId && task.boardId === board.id).length
+    const confirmed = await window.memodillo.ui.confirm({
+      title: 'Elimina board',
+      message: `Eliminare la board "${board.name}"?`,
+      detail:
+        count === 0
+          ? 'Non contiene task.'
+          : `Nessun task viene eliminato: ${count === 1 ? 'quello che contiene passa' : `i ${count} che contiene passano`} in "${rest?.[0]?.name}", nelle colonne dello stesso tipo.`,
+      confirmLabel: 'Elimina board'
+    })
+    if (!confirmed) return
+    await window.memodillo.boards.remove(projectId, board.id)
+    setBoardDialog(null)
+    await reload()
+  }
 
   const openPageById = async (id: string): Promise<void> => {
     const page = await window.memodillo.pages.get(id)
@@ -1054,10 +1093,13 @@ export function App(): React.JSX.Element {
               onTab={setTab}
               filters={filters}
               onFilter={(change) => setFilters((previous) => ({ ...previous, ...change }))}
+              boardId={boardShown[selection]}
+              onBoard={(id) => setBoardShown((previous) => ({ ...previous, [selection]: id }))}
+              onEditBoard={(board) => currentProject && setBoardDialog({ projectId: currentProject, board })}
               onOpenTask={editTask}
               onOpenPage={(id) => void openPageById(id)}
               onOpenRecording={(id) => void openNoteById(id)}
-              onMoveTask={(id, status) => void changeTask(id, { status })}
+              onMoveTask={(id, to) => void changeTask(id, to)}
               onNewTask={newTask}
               onNewPage={() => void createPage()}
               onNewRecording={() => go(() => setScreen('record'))}
@@ -1211,6 +1253,32 @@ export function App(): React.JSX.Element {
           )}
         </div>
       </div>
+
+      {boardDialog && (
+        <BoardDialog
+          key={boardDialog.board?.id ?? 'new'}
+          board={boardDialog.board}
+          others={(workspace.projects.find((project) => project.id === boardDialog.projectId)?.boards ?? []).filter(
+            (board) => board.id !== boardDialog.board?.id
+          )}
+          tasks={workspace.tasks.filter(
+            (task) => task.projectId === boardDialog.projectId && task.boardId === boardDialog.board?.id
+          )}
+          onSave={async (board, moves) => {
+            await window.memodillo.boards.save(boardDialog.projectId, board, moves)
+            await reload()
+            setBoardShown((previous) => ({ ...previous, [boardDialog.projectId]: board.id }))
+            setBoardDialog(null)
+          }}
+          onDelete={
+            boardDialog.board &&
+            (workspace.projects.find((project) => project.id === boardDialog.projectId)?.boards.length ?? 0) > 1
+              ? () => void deleteBoard(boardDialog.projectId, boardDialog.board as Board).catch(showError)
+              : undefined
+          }
+          onClose={() => setBoardDialog(null)}
+        />
+      )}
 
       {taskDialog && (
         <TaskDialog
