@@ -14,7 +14,7 @@
 ## What it does
 
 - **Records calls and meetings**, both your microphone and the computer's audio, then writes the transcript and a summary.
-- **Keeps a board of tasks**, and shows which ones have been waiting too long. Link a recording to a task in one click.
+- **Keeps your tasks on boards**, and shows which ones have been waiting too long. A project can have several boards, each with its own columns. Link a recording to a task in one click.
 - **Holds your notes**, written in Markdown and saved as you type.
 - **Groups everything by project.** Each project is a normal folder of Markdown files, which you can also open in Obsidian.
 

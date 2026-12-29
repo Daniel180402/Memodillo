@@ -141,7 +141,7 @@ Projects live in `Documents/Memodillo`, or in the folder chosen in Settings:
 
 ```
 <project>/
-  .progetto.json                 id and order of the notes
+  .progetto.json                 id, boards and order of the notes
   Appunti/<title>.md
   Task/<title>.md
   Registrazioni/<title>/
@@ -153,6 +153,8 @@ Senza progetto/                  items without a project
 ```
 
 These files are the only copy of your data, and the app reads them again whenever its window gets focus. Notes and tasks keep their details in YAML front matter.
+
+A task names its column in `stato` and its board in `board`, which is left out for the first board of a project. Column names are free, but each has a `kind` (`todo`, `doing`, `waiting` or `done`) that drives counts, reminders and the view across all projects. Renaming a column in the app updates its tasks, and the old name is kept in `was` so that files not updated yet are still understood. A name the app does not know falls back to a column of the closest kind. The rules are in `src/shared/boards.ts`.
 
 Settings, models, logs and recordings in progress are kept apart:
 
