@@ -82,23 +82,23 @@ function create() {
     const cert = join(dir, 'cert.pem')
     const bundle = join(dir, 'cert.p12')
 
-    run('openssl', [
+    // The system one: Homebrew's OpenSSL 3 writes bundles the keychain cannot read.
+    run('/usr/bin/openssl', [
       'req', '-x509', '-newkey', 'rsa:2048', '-sha256', '-days', '3650', '-nodes',
       '-config', config, '-keyout', key, '-out', cert
     ])
-    run('openssl', [
+    run('/usr/bin/openssl', [
       'pkcs12', '-export', '-out', bundle, '-inkey', key, '-in', cert,
       '-name', IDENTITY, '-passout', `pass:${password}`
     ])
 
-    // -A lets codesign use the key without an interactive keychain prompt, which
-    // would otherwise stall an automated build.
+    // Only codesign may use the key: any app allowed to sign with it could pass
+    // for Memodillo and inherit its Privacy permissions.
     run('security', [
       'import', bundle,
       '-k', `${process.env.HOME}/Library/Keychains/login.keychain-db`,
       '-P', password,
-      '-T', '/usr/bin/codesign',
-      '-A'
+      '-T', '/usr/bin/codesign'
     ])
   } finally {
     rmSync(dir, { recursive: true, force: true })
