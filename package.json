@@ -1,5 +1,5 @@
 {
-  "name": "notebro",
+  "name": "memodillo",
   "version": "1.0.0",
   "description": "Registra microfono e audio di sistema, trascrive e riassume in locale",
   "main": "out/main/index.js",

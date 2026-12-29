@@ -198,7 +198,7 @@ function runWorker(request: DiarizeRequest, signal?: AbortSignal): Promise<Diari
     }
 
     const child = utilityProcess.fork(join(__dirname, 'diarize.js'), [], {
-      serviceName: 'notebro-diarization'
+      serviceName: 'memodillo-diarization'
     })
 
     function onAbort(): void {

@@ -1,4 +1,4 @@
-# NoteBro
+# Memodillo
 
 App desktop per macOS, Windows e Linux che ascolta **il tuo microfono e l'audio di sistema**
 durante una call o un colloquio, e al termine produce un **riassunto strutturato**
@@ -64,9 +64,9 @@ npm run dev
 ## Creare l'app installabile
 
 ```bash
-npm run dist:mac     # -> dist/NoteBro-1.0.0-arm64.dmg
-npm run dist:win     # -> dist/NoteBro Setup 1.0.0.exe  (da eseguire su Windows)
-npm run dist:linux   # -> dist/NoteBro-1.0.0.AppImage
+npm run dist:mac     # -> dist/Memodillo-1.0.0-arm64.dmg
+npm run dist:win     # -> dist/Memodillo Setup 1.0.0.exe  (da eseguire su Windows)
+npm run dist:linux   # -> dist/Memodillo-1.0.0.AppImage
 ```
 
 `dist:mac` crea al primo utilizzo un certificato di firma locale (vedi
@@ -85,7 +85,7 @@ Al primo avvio macOS chiede due autorizzazioni, entrambe come popup automatico:
 2. **Registrazione schermo e audio di sistema** — per la voce dell'interlocutore.
 
 La seconda sorprende, ma è corretta: macOS classifica la cattura dell'audio di
-sistema sotto ScreenCaptureKit. NoteBro **non salva nulla dello schermo**, chiede a
+sistema sotto ScreenCaptureKit. Memodillo **non salva nulla dello schermo**, chiede a
 ScreenCaptureKit la superficie video minima consentita (2×2 pixel) e scarta ogni
 fotogramma; tiene solo l'audio.
 
@@ -93,11 +93,11 @@ Questo permesso richiede il **riavvio dell'app** dopo la concessione. In
 *Impostazioni* ci sono i pulsanti che aprono direttamente il pannello giusto e un
 **Testa audio di sistema** per verificare che funzioni.
 
-In sviluppo l'app da autorizzare si chiama `Electron`; dopo la build è `NoteBro`.
+In sviluppo l'app da autorizzare si chiama `Electron`; dopo la build è `Memodillo`.
 
 ## Firma su macOS
 
-`npm run cert:mac` crea un certificato auto-firmato `NoteBro Local Signing` nel
+`npm run cert:mac` crea un certificato auto-firmato `Memodillo Local Signing` nel
 portachiavi "login", e la build lo usa per firmare l'app. Non serve a dimostrare
 niente a nessuno: serve a dare all'app un'**identità stabile**.
 
@@ -106,10 +106,10 @@ singola build:
 
 ```
 designated => cdhash H"afa4da0b…"           # ad-hoc: cambia a ogni ricompilazione
-designated => identifier "io.github.daniel180402.notebro" and certificate leaf = H"70800b72…"
+designated => identifier "io.github.daniel180402.memodillo" and certificate leaf = H"70800b72…"
 ```
 
-Con la firma ad-hoc, ogni ricompilazione fa sembrare NoteBro un'app diversa e
+Con la firma ad-hoc, ogni ricompilazione fa sembrare Memodillo un'app diversa e
 l'autorizzazione concessa smette silenziosamente di valere — l'interruttore resta
 acceso nelle impostazioni ma non si applica più. Col certificato il requisito è
 ancorato al certificato e sopravvive ad aggiornamenti e ricompilazioni.
@@ -118,7 +118,7 @@ La prima firma richiede una volta sola la password del Mac, per autorizzare
 `codesign` a usare la chiave:
 
 ```bash
-security set-key-partition-list -S apple-tool:,apple:,codesign: -s -l "NoteBro Local Signing" ~/Library/Keychains/login.keychain-db
+security set-key-partition-list -S apple-tool:,apple:,codesign: -s -l "Memodillo Local Signing" ~/Library/Keychains/login.keychain-db
 ```
 
 Il certificato è locale e si può eliminare da Accesso Portachiavi in qualunque
@@ -147,7 +147,7 @@ Spenta di default: la trascrizione avviene a fine call. Da *Impostazioni → Tra
 diretta* si può attivare la visualizzazione delle battute mentre si parla, con qualche
 secondo di ritardo.
 
-- NoteBro avvia `whisper-server` (parte della stessa build di `whisper-cli`) a inizio
+- Memodillo avvia `whisper-server` (parte della stessa build di `whisper-cli`) a inizio
   registrazione e lo chiude alla fine; il modello resta caricato per tutta la call.
 - Ogni canale viene tagliato sulle pause (al massimo ogni 10 s) e inviato al server un
   pezzo alla volta; i pezzi silenziosi non vengono inviati.
@@ -246,7 +246,7 @@ Dettagli che contano:
 - **Riposizionamento dei turni.** whisper.cpp riporta i confini dei segmenti, non
   l'inizio del parlato: su un canale rimasto zitto mentre parlava l'altro, un
   segmento comincia dove finiva il precedente. Ordinando su quegli offset il dialogo
-  risulta invertito. NoteBro aggancia ogni segmento al **profilo di energia** (un
+  risulta invertito. Memodillo aggancia ogni segmento al **profilo di energia** (un
   valore RMS ogni 100 ms) registrato insieme all'audio, prendendo la sequenza di
   parlato più lunga del segmento. Lo stesso profilo scarta le frasi che whisper
   inventa sul silenzio.
@@ -254,7 +254,7 @@ Dettagli che contano:
   modello, viene divisa sui confini dei turni, riassunta a blocchi e infine
   sintetizzata (map-reduce).
 - **Riascolto.** I due canali vengono sommati in un unico file, servito al player da
-  uno schema dedicato (`notebro-audio://`) che gestisce le richieste di intervallo:
+  uno schema dedicato (`memodillo-audio://`) che gestisce le richieste di intervallo:
   saltare al minuto 42 non scarica i 41 precedenti.
 - **Spazio.** Il PCM a 16 kHz che serve a whisper costa 1,8 MB al minuto: un paio
   d'ore di call a settimana fanno circa 12 GB l'anno. Archiviata la nota, la
@@ -265,8 +265,8 @@ Dettagli che contano:
 
 ## Dove finiscono i dati
 
-Tutto sotto `~/Library/Application Support/NoteBro` (su Windows
-`%APPDATA%\NoteBro`, su Linux `~/.config/NoteBro`):
+Tutto sotto `~/Library/Application Support/Memodillo` (su Windows
+`%APPDATA%\Memodillo`, su Linux `~/.config/Memodillo`):
 
 ```
 library.json          indice di cartelle e riassunti
@@ -274,7 +274,7 @@ settings.json         preferenze
 models/               modelli whisper scaricati
 notes/<titolo>/       summary.md, transcript.json, audio.webm (mix riascoltabile)
 sessions/<id>/        audio temporaneo, cancellato al salvataggio
-logs/notebro.log      diagnostica di cattura, permessi e trascrizione
+logs/memodillo.log      diagnostica di cattura, permessi e trascrizione
 ```
 
 I riassunti sono normali file Markdown: puoi leggerli e modificarli anche fuori
@@ -312,7 +312,7 @@ src/main/whisper.ts                     rilevamento binario, modelli, esecuzione
 src/main/ollama.ts                      stato, download modelli, riassunto, titolo
 src/main/pipeline.ts                    orchestrazione con avanzamento
 src/main/mixdown.ts                     somma dei canali in un file riascoltabile
-src/main/audio-protocol.ts              notebro-audio:// con supporto Range
+src/main/audio-protocol.ts              memodillo-audio:// con supporto Range
 src/main/range.ts                       parsing delle richieste di intervallo
 src/main/diarization.ts                 modelli e orchestrazione del riconoscimento
 src/main/workers/diarize.ts             inferenza in un utilityProcess separato
@@ -340,11 +340,11 @@ lascia la diarizzazione spenta.
 **Ollama non risponde** — in Impostazioni c'è il pulsante *Avvia Ollama*, che lancia
 `ollama serve`.
 
-**L'audio di sistema resta muto** — il log in `logs/notebro.log` riporta la risposta
+**L'audio di sistema resta muto** — il log in `logs/memodillo.log` riporta la risposta
 esatta di macOS. Se dice che il permesso è negato mentre nelle impostazioni risulta
 concesso, l'autorizzazione appartiene a un'altra copia dell'app: rimuovi tutte le voci
-NoteBro dall'elenco e aggiungi `/Applications/NoteBro.app`. Firmando col certificato il
+Memodillo dall'elenco e aggiungi `/Applications/Memodillo.app`. Firmando col certificato il
 problema non si ripresenta.
 
-**Autodiagnosi** — `touch "$HOME/Library/Application Support/NoteBro/selftest"` e riavvia
+**Autodiagnosi** — `touch "$HOME/Library/Application Support/Memodillo/selftest"` e riavvia
 l'app: esegue da sola una prova di cattura e scrive l'esito nel log.

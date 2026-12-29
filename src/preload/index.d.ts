@@ -1,7 +1,7 @@
-import type { NoteBroApi } from './index'
+import type { MemodilloApi } from './index'
 
 declare global {
   interface Window {
-    notebro: NoteBroApi
+    memodillo: MemodilloApi
   }
 }

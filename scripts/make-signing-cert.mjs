@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Creates the local code-signing certificate NoteBro is signed with, if it is
+ * Creates the local code-signing certificate Memodillo is signed with, if it is
  * not already in the keychain. Idempotent.
  *
  * Why this exists: macOS ties the "Screen & System Audio Recording" permission
@@ -21,7 +21,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const IDENTITY = 'NoteBro Local Signing'
+export const IDENTITY = 'Memodillo Local Signing'
 
 function run(command, args, options = {}) {
   return execFileSync(command, args, { encoding: 'utf8', ...options })
@@ -55,7 +55,7 @@ export function certificateExists() {
 }
 
 function create() {
-  const dir = mkdtempSync(join(tmpdir(), 'notebro-cert-'))
+  const dir = mkdtempSync(join(tmpdir(), 'memodillo-cert-'))
   const password = randomBytes(18).toString('base64url')
   try {
     const config = join(dir, 'openssl.cnf')

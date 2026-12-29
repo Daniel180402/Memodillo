@@ -27,7 +27,7 @@ import * as sysaudio from './sysaudio'
 import * as whisper from './whisper'
 
 // Must run before anything resolves userData, which derives from the app name.
-app.setName('NoteBro')
+app.setName('Memodillo')
 // Must run before the app is ready, or the scheme loses its streaming privilege.
 registerAudioScheme()
 
@@ -46,7 +46,7 @@ function createWindow(): void {
     minHeight: 640,
     show: false,
     backgroundColor: '#0f1115',
-    title: 'NoteBro',
+    title: 'Memodillo',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -382,7 +382,7 @@ function registerIpc(): void {
     try {
       await access(chosen, constants.W_OK)
     } catch {
-      return { path: null, error: 'NoteBro non può scrivere in quella cartella.' }
+      return { path: null, error: 'Memodillo non può scrivere in quella cartella.' }
     }
     return { path: chosen }
   })

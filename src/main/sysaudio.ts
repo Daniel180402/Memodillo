@@ -16,7 +16,7 @@ import { getSettings } from './store'
 
 const run = promisify(execFile)
 
-const HELPER_NAME = 'notebro-sysaudio'
+const HELPER_NAME = 'memodillo-sysaudio'
 
 export function helperPath(): string | null {
   const candidate = join(binDir(), HELPER_NAME)
@@ -122,7 +122,7 @@ export function openMicrophoneSettings(): void {
  * The capture itself runs in a helper executable, and a bare helper has its own
  * code identity with no bundle id — nothing macOS can show in a prompt or that
  * the user could toggle in System Settings. Touching a screen-capture API from
- * the app first makes macOS raise the request against `io.github.daniel180402.notebro`,
+ * the app first makes macOS raise the request against `io.github.daniel180402.memodillo`,
  * which is the entry the user actually sees, and the helper then inherits that
  * decision as a child process.
  */
@@ -170,7 +170,7 @@ export function startMacSystemAudio(handlers: SystemAudioHandlers): SystemAudioS
   }
 
   // Keep our own playback out of the capture, so nothing can feed back.
-  const ownBundleId = app.isPackaged ? 'io.github.daniel180402.notebro' : 'com.github.Electron'
+  const ownBundleId = app.isPackaged ? 'io.github.daniel180402.memodillo' : 'com.github.Electron'
 
   return startPcmProcess(helper, ['--exclude-bundle', ownBundleId], handlers, {
     // The helper announces itself with READY and reports failures as ERROR lines.
@@ -326,7 +326,7 @@ function startPcmProcess(
 /** Turns the raw TCC failure into something a user can act on. */
 function describeHelperError(message: string): string {
   if (/TCC|permiss|rifiutat|declined/i.test(message)) {
-    return 'Permesso negato: attiva NoteBro in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo e audio di sistema, poi riavvia l\'app.'
+    return 'Permesso negato: attiva Memodillo in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo e audio di sistema, poi riavvia l\'app.'
   }
   return message
 }

@@ -1,6 +1,6 @@
 //
 //  SystemAudioCapture.swift
-//  NoteBro — macOS system-audio capture helper.
+//  Memodillo — macOS system-audio capture helper.
 //
 //  Captures everything the machine is playing (the other side of a call) via
 //  ScreenCaptureKit, so no virtual audio driver such as BlackHole is needed.
@@ -12,7 +12,7 @@
 //
 //  Exits when stdin reaches EOF, so it can never outlive the Electron app.
 //
-//  Usage: notebro-sysaudio [--exclude-bundle <bundle-id>]
+//  Usage: memodillo-sysaudio [--exclude-bundle <bundle-id>]
 //
 
 import AVFoundation
@@ -262,10 +262,10 @@ struct SystemAudioCapture {
         activeTap = tap
         let stream = SCStream(filter: filter, configuration: config, delegate: tap)
         try stream.addStreamOutput(
-            tap, type: .audio, sampleHandlerQueue: DispatchQueue(label: "notebro.audio"))
+            tap, type: .audio, sampleHandlerQueue: DispatchQueue(label: "memodillo.audio"))
         // ScreenCaptureKit will not start a stream with no screen consumer.
         try stream.addStreamOutput(
-            tap, type: .screen, sampleHandlerQueue: DispatchQueue(label: "notebro.video"))
+            tap, type: .screen, sampleHandlerQueue: DispatchQueue(label: "memodillo.video"))
 
         try await stream.startCapture()
         activeStream = stream

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const source = join(root, 'native', 'macos', 'SystemAudioCapture.swift')
 const outDir = join(root, 'resources', 'bin')
-const output = join(outDir, 'notebro-sysaudio')
+const output = join(outDir, 'memodillo-sysaudio')
 
 if (process.platform !== 'darwin') {
   console.log('Non su macOS: helper audio di sistema non necessario, salto la compilazione.')

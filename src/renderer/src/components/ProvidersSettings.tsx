@@ -85,7 +85,7 @@ export function ProvidersSettings({
   const [pullTarget, setPullTarget] = useState('')
 
   const load = useCallback(async (): Promise<ProviderView[]> => {
-    const list = await window.notebro.providers.list()
+    const list = await window.memodillo.providers.list()
     setProviders(list.providers)
     setDefaultId(list.defaultProviderId)
     setEncrypted(list.encryptionAvailable)
@@ -94,7 +94,7 @@ export function ProvidersSettings({
 
   const check = useCallback(async (id: string): Promise<void> => {
     setChecks((previous) => ({ ...previous, [id]: 'checking' }))
-    const result = await window.notebro.providers.check(id)
+    const result = await window.memodillo.providers.check(id)
     setChecks((previous) => ({ ...previous, [id]: result }))
   }, [])
 
@@ -120,7 +120,7 @@ export function ProvidersSettings({
       return
     }
     try {
-      await window.notebro.providers.save(
+      await window.memodillo.providers.save(
         { ...draft, name: draft.name.trim(), baseUrl: draft.baseUrl.trim(), model: draft.model.trim() },
         keyInput
       )
@@ -137,7 +137,7 @@ export function ProvidersSettings({
   const remove = async (provider: ProviderView): Promise<void> => {
     if (!window.confirm(`Eliminare "${provider.name}"? La sua chiave API viene cancellata.`)) return
     try {
-      await window.notebro.providers.remove(provider.id)
+      await window.memodillo.providers.remove(provider.id)
       await load()
       onChanged()
     } catch (caught) {
@@ -146,7 +146,7 @@ export function ProvidersSettings({
   }
 
   const makeDefault = async (id: string): Promise<void> => {
-    await window.notebro.settings.set({ defaultProviderId: id })
+    await window.memodillo.settings.set({ defaultProviderId: id })
     setDefaultId(id)
     onChanged()
   }
@@ -199,7 +199,7 @@ export function ProvidersSettings({
                   className="btn"
                   style={{ marginTop: 8 }}
                   onClick={() =>
-                    void window.notebro.ollama
+                    void window.memodillo.ollama
                       .start(provider.baseUrl)
                       .then(() => check(provider.id))
                       .catch((caught: Error) => setError(caught.message))
@@ -345,7 +345,7 @@ export function ProvidersSettings({
           )}
           {isNew && (
             <p className="faint" style={{ marginTop: -6 }}>
-              Dopo il salvataggio NoteBro verifica il servizio e ti propone i modelli disponibili.
+              Dopo il salvataggio Memodillo verifica il servizio e ti propone i modelli disponibili.
             </p>
           )}
 
@@ -426,7 +426,7 @@ export function ProvidersSettings({
                   providers.find((provider) => provider.id === pullTarget) ??
                   providers.find((provider) => provider.kind === 'ollama')
                 if (!target) return
-                void window.notebro.ollama
+                void window.memodillo.ollama
                   .pull(target.baseUrl, pullModel.trim())
                   .then(() => check(target.id))
                   .catch((caught: Error) => setError(caught.message))

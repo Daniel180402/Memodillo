@@ -143,7 +143,7 @@ export function NoteDetail({
   const [editing, setEditing] = useState(false)
   const [showTranscript, setShowTranscript] = useState(true)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const player = useAudioPlayer(note.hasAudio ? `notebro-audio://note/${note.id}` : null)
+  const player = useAudioPlayer(note.hasAudio ? `memodillo-audio://note/${note.id}` : null)
   const [voiceNames, setVoiceNames] = useState<Record<string, string>>(note.voiceNames ?? {})
 
   return (

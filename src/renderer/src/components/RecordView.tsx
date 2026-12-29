@@ -97,8 +97,8 @@ export function RecordView({
                 </>
               ) : (
                 <>
-                  Attiva <strong>NoteBro</strong> in Impostazioni di Sistema → Privacy e sicurezza
-                  → Registrazione schermo e audio di sistema, poi <strong>riavvia NoteBro</strong>:
+                  Attiva <strong>Memodillo</strong> in Impostazioni di Sistema → Privacy e sicurezza
+                  → Registrazione schermo e audio di sistema, poi <strong>riavvia Memodillo</strong>:
                   quel permesso vale solo dal lancio successivo.
                 </>
               )}
@@ -110,7 +110,7 @@ export function RecordView({
                     Apri impostazioni
                   </button>
                   <button type="button" className="btn" onClick={onRestart}>
-                    Riavvia NoteBro
+                    Riavvia Memodillo
                   </button>
                 </>
               )}
@@ -445,7 +445,7 @@ export function RecordingView({
             <div className="banner__text">
               Quella voce non finirà nel riassunto. Se si tratta dell'audio di sistema manca il
               permesso di registrazione schermo: ferma la registrazione, concedilo e riavvia
-              NoteBro.
+              Memodillo.
             </div>
             <div className="row" style={{ marginTop: 10 }}>
               <button type="button" className="btn" onClick={onOpenScreenSettings}>

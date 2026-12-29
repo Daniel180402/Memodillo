@@ -33,7 +33,7 @@ function onPath(name) {
 }
 
 function findModel() {
-  const dir = join(homedir(), 'Library', 'Application Support', 'NoteBro', 'models')
+  const dir = join(homedir(), 'Library', 'Application Support', 'Memodillo', 'models')
   if (!existsSync(dir)) return null
   const preferred = join(dir, 'ggml-small.bin')
   if (existsSync(preferred)) return preferred
@@ -55,7 +55,7 @@ export async function run() {
   if (!ffmpeg) return skip('pipeline completa', 'ffmpeg non installato'), takeFailures()
   if (!model) return skip('pipeline completa', 'nessun modello whisper scaricato'), takeFailures()
 
-  const dir = await mkdtemp(join(tmpdir(), 'notebro-e2e-'))
+  const dir = await mkdtemp(join(tmpdir(), 'memodillo-e2e-'))
   try {
     // Synthesise each turn, then lay the turns onto two channels so that each
     // channel is silent while the other person speaks — exactly the shape the

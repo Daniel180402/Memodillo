@@ -1,5 +1,5 @@
-appId: io.github.daniel180402.notebro
-productName: NoteBro
+appId: io.github.daniel180402.memodillo
+productName: Memodillo
 directories:
   buildResources: build
   output: dist
@@ -33,11 +33,11 @@ mac:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
     LSMinimumSystemVersion: '13.0'
-    NSMicrophoneUsageDescription: NoteBro registra il microfono per trascrivere la tua voce in locale.
-    NSAudioCaptureUsageDescription: NoteBro registra l'audio di sistema per trascrivere il tuo interlocutore in locale.
+    NSMicrophoneUsageDescription: Memodillo registra il microfono per trascrivere la tua voce in locale.
+    NSAudioCaptureUsageDescription: Memodillo registra l'audio di sistema per trascrivere il tuo interlocutore in locale.
 
 dmg:
-  title: NoteBro ${version}
+  title: Memodillo ${version}
 
 win:
   target:
@@ -48,7 +48,7 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
-  shortcutName: NoteBro
+  shortcutName: Memodillo
 
 linux:
   target: [AppImage]

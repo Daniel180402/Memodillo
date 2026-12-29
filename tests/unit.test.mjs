@@ -21,7 +21,7 @@ import {
 } from './.build/modules.mjs'
 
 export async function run() {
-  const dir = await mkdtemp(join(tmpdir(), 'notebro-test-'))
+  const dir = await mkdtemp(join(tmpdir(), 'memodillo-test-'))
 
   // A 400 Hz tone at 16 kHz, as the raw bytes the recorder would receive.
   const SAMPLES = 16000 * 3

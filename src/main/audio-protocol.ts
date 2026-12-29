@@ -6,7 +6,7 @@ import { sessionDir } from './paths'
 import { noteDirFor } from './store'
 import { parseRange } from './range'
 
-export const AUDIO_SCHEME = 'notebro-audio'
+export const AUDIO_SCHEME = 'memodillo-audio'
 
 /**
  * Must run before the app is ready: marks the scheme as streaming, which is
@@ -27,7 +27,7 @@ interface Resolved {
 }
 
 /**
- * notebro-audio://note/<id> and notebro-audio://session/<id>.
+ * memodillo-audio://note/<id> and memodillo-audio://session/<id>.
  *
  * Saved recordings are compressed to WebM/Opus; the uncompressed WAV is still
  * accepted so notes written before that, or not yet converted, keep playing.

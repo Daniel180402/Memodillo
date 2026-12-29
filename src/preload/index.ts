@@ -242,6 +242,6 @@ const api = {
   }
 }
 
-contextBridge.exposeInMainWorld('notebro', api)
+contextBridge.exposeInMainWorld('memodillo', api)
 
-export type NoteBroApi = typeof api
+export type MemodilloApi = typeof api

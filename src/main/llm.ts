@@ -43,7 +43,7 @@ function openAiHeaders(provider: ProviderConfig, apiKey: string): Record<string,
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`
   if (hostOf(provider.baseUrl).endsWith('openrouter.ai')) {
     // Lets OpenRouter attribute traffic to the app; carries nothing about the user.
-    headers['X-Title'] = 'NoteBro'
+    headers['X-Title'] = 'Memodillo'
   }
   return headers
 }
@@ -212,7 +212,7 @@ async function claudeCodeChat(provider: ProviderConfig, request: ChatRequest): P
   ]
   if (provider.model) args.push('--model', provider.model)
 
-  const workdir = mkdtempSync(join(tmpdir(), 'notebro-claude-'))
+  const workdir = mkdtempSync(join(tmpdir(), 'memodillo-claude-'))
   try {
     return await new Promise<string>((resolve, reject) => {
       const child = spawn(binary, args, { cwd: workdir, stdio: ['pipe', 'pipe', 'pipe'] })

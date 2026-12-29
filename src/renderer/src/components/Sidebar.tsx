@@ -74,7 +74,7 @@ export function Sidebar({
       <div className="sidebar__drag" />
       <div className="sidebar__brand">
         <img className="sidebar__logo" src={logo} alt="" />
-        <div className="sidebar__title">NoteBro</div>
+        <div className="sidebar__title">Memodillo</div>
       </div>
 
       <div style={{ padding: '0 12px 6px' }}>

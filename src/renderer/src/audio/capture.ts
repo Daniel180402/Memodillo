@@ -102,7 +102,7 @@ export async function startCapture(options: CaptureOptions): Promise<CaptureHand
     })
     tap.port.onmessage = (event: MessageEvent<{ pcm: ArrayBuffer; peak: number }>) => {
       const { pcm, peak } = event.data
-      window.notebro.recorder.pcm(speaker, new Uint8Array(pcm))
+      window.memodillo.recorder.pcm(speaker, new Uint8Array(pcm))
       options.onLevel(speaker, peak)
     }
     source.connect(tap)

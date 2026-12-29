@@ -7,7 +7,7 @@ const MAX_BYTES = 512 * 1024
 export function logPath(): string {
   const dir = join(root(), 'logs')
   mkdirSync(dir, { recursive: true })
-  return join(dir, 'notebro.log')
+  return join(dir, 'memodillo.log')
 }
 
 /**

@@ -134,12 +134,12 @@ export function App(): React.JSX.Element {
 
   const refreshEngines = useCallback(async (): Promise<void> => {
     const [whisperStatus, providerList, info, diarizationStatus] = await Promise.all([
-      window.notebro.whisper.status(),
-      window.notebro.providers.list(),
-      window.notebro.system.info(),
-      window.notebro.diarization.status()
+      window.memodillo.whisper.status(),
+      window.memodillo.providers.list(),
+      window.memodillo.system.info(),
+      window.memodillo.diarization.status()
     ])
-    setStorage(await window.notebro.storage.report())
+    setStorage(await window.memodillo.storage.report())
     setWhisper(whisperStatus)
     setProviders(providerList.providers)
     // Keep a per-recording choice while it still exists; otherwise follow the default.
@@ -164,13 +164,13 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     void (async () => {
       const [loadedSettings, loadedLibrary] = await Promise.all([
-        window.notebro.settings.get(),
-        window.notebro.library.load()
+        window.memodillo.settings.get(),
+        window.memodillo.library.load()
       ])
       setSettings(loadedSettings)
       setLibrary(loadedLibrary)
       // A summary left unfiled last time is restored rather than lost.
-      setResults(await window.notebro.draft.list())
+      setResults(await window.memodillo.draft.list())
       await refreshEngines()
       setMicrophones(await listMicrophones().catch(() => []))
     })()
@@ -178,25 +178,25 @@ export function App(): React.JSX.Element {
 
   // Main-process events.
   useEffect(() => {
-    const offLevel = window.notebro.recorder.onLevel(({ stream, level }) => {
+    const offLevel = window.memodillo.recorder.onLevel(({ stream, level }) => {
       setLevels((previous) => ({ ...previous, [stream]: level }))
       setReceiving((previous) => (previous[stream] ? previous : { ...previous, [stream]: true }))
       if (level > 0.002) setSeen((previous) => ({ ...previous, [stream]: true }))
     })
-    const offWarning = window.notebro.recorder.onWarning((message) => {
+    const offWarning = window.memodillo.recorder.onWarning((message) => {
       setWarnings((previous) => (previous.includes(message) ? previous : [...previous, message]))
     })
-    const offLiveSegments = window.notebro.live.onSegments((segments) =>
+    const offLiveSegments = window.memodillo.live.onSegments((segments) =>
       setLiveSegments((previous) => [...previous, ...segments].sort((a, b) => a.from - b.from))
     )
-    const offLiveStatus = window.notebro.live.onStatus(setLiveStatus)
-    const offProgress = window.notebro.process.onProgress(setProgress)
-    const offDownload = window.notebro.whisper.onDownload((payload) => {
+    const offLiveStatus = window.memodillo.live.onStatus(setLiveStatus)
+    const offProgress = window.memodillo.process.onProgress(setProgress)
+    const offDownload = window.memodillo.whisper.onDownload((payload) => {
       setDownloads((previous) => ({ ...previous, [payload.name]: payload }))
     })
-    const offPull = window.notebro.ollama.onPull(setPull)
-    const offDiarization = window.notebro.diarization.onDownload(setDiarizationDownload)
-    const offCompress = window.notebro.storage.onCompress(setCompressProgress)
+    const offPull = window.memodillo.ollama.onPull(setPull)
+    const offDiarization = window.memodillo.diarization.onDownload(setDiarizationDownload)
+    const offCompress = window.memodillo.storage.onCompress(setCompressProgress)
     return () => {
       offLiveSegments()
       offLiveStatus()
@@ -223,7 +223,7 @@ export function App(): React.JSX.Element {
 
   const patch = useCallback(async (changes: Partial<Settings>): Promise<void> => {
     setSettings((previous) => (previous ? { ...previous, ...changes } : previous))
-    const saved = await window.notebro.settings.set(changes)
+    const saved = await window.memodillo.settings.set(changes)
     setSettings(saved)
   }, [])
 
@@ -244,7 +244,7 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     if (!summaryProviderId) return
     let current = true
-    void window.notebro.providers.check(summaryProviderId).then((result) => {
+    void window.memodillo.providers.check(summaryProviderId).then((result) => {
       if (current) setProviderCheck(result)
     })
     return () => {
@@ -261,7 +261,7 @@ export function App(): React.JSX.Element {
       names.find((name) => name.startsWith(prefix) && !/:cloud$/.test(name))
     ).find(Boolean)
     const { hasApiKey: _key, remote: _remote, destination: _destination, ...config } = summaryProvider
-    void window.notebro.providers
+    void window.memodillo.providers
       .save({ ...config, model: preferred ?? names[0] })
       .then(() => refreshEngines())
   }, [summaryProvider, providerCheck, refreshEngines])
@@ -298,7 +298,7 @@ export function App(): React.JSX.Element {
           ? {
               label: 'Avvia Ollama',
               run: () => {
-                void window.notebro.ollama
+                void window.memodillo.ollama
                   .start(summaryProvider.baseUrl)
                   .then(() => refreshEngines())
               }
@@ -314,10 +314,10 @@ export function App(): React.JSX.Element {
     ) {
       found.push({
         title: 'Permesso per l\'audio di sistema negato',
-        text: 'Attiva NoteBro in Privacy e sicurezza → Registrazione schermo e audio di sistema, poi riavvia l\'app.',
+        text: 'Attiva Memodillo in Privacy e sicurezza → Registrazione schermo e audio di sistema, poi riavvia l\'app.',
         action: {
           label: 'Apri impostazioni',
-          run: () => void window.notebro.system.openScreenRecordingSettings()
+          run: () => void window.memodillo.system.openScreenRecordingSettings()
         }
       })
     }
@@ -344,7 +344,7 @@ export function App(): React.JSX.Element {
         platform === 'darwin' ||
         (capability?.mode === 'linux-pulse-monitor' && capability.available)
       if (settings.captureSystem && probesSystemAudio && !systemAudioVerified.current) {
-        const probe = await window.notebro.system.testSystemAudio()
+        const probe = await window.memodillo.system.testSystemAudio()
         if (!probe.ok || probe.bytes === 0) {
           setPreflight({
             error:
@@ -357,7 +357,7 @@ export function App(): React.JSX.Element {
         systemAudioVerified.current = true
       }
 
-      const outcome = await window.notebro.recorder.start({
+      const outcome = await window.memodillo.recorder.start({
         language: settings.language,
         captureMic: settings.captureMic,
         captureSystem: settings.captureSystem
@@ -394,7 +394,7 @@ export function App(): React.JSX.Element {
       // Device labels only become readable once a stream has been granted.
       setMicrophones(await listMicrophones().catch(() => []))
     } catch (error) {
-      await window.notebro.recorder.cancel().catch(() => undefined)
+      await window.memodillo.recorder.cancel().catch(() => undefined)
       setFatal(error instanceof Error ? error.message : String(error))
     } finally {
       setStarting(false)
@@ -409,7 +409,7 @@ export function App(): React.JSX.Element {
     inFlight.current = job.sessionId
     setRunningId(job.sessionId)
     setProgress(null)
-    window.notebro.process
+    window.memodillo.process
       .run({
         sessionId: job.sessionId,
         language: job.language,
@@ -446,7 +446,7 @@ export function App(): React.JSX.Element {
     try {
       await capture.current?.stop()
       capture.current = null
-      const stopped = await window.notebro.recorder.stop()
+      const stopped = await window.memodillo.recorder.stop()
       setQueue((previous) => [
         ...previous,
         {
@@ -459,7 +459,7 @@ export function App(): React.JSX.Element {
       ])
       setScreen('processing')
       // The choice was for that recording only: the next one starts from the default.
-      void window.notebro.providers.list().then((list) => setSummaryProviderId(list.defaultProviderId))
+      void window.memodillo.providers.list().then((list) => setSummaryProviderId(list.defaultProviderId))
     } catch (error) {
       setFatal(error instanceof Error ? error.message : String(error))
       setScreen('record')
@@ -472,7 +472,7 @@ export function App(): React.JSX.Element {
   const handleCancelRecording = async (): Promise<void> => {
     await capture.current?.stop().catch(() => undefined)
     capture.current = null
-    await window.notebro.recorder.cancel().catch(() => undefined)
+    await window.memodillo.recorder.cancel().catch(() => undefined)
     setRecording(false)
     setScreen('record')
   }
@@ -480,19 +480,19 @@ export function App(): React.JSX.Element {
   const handlePause = (): void => {
     pausedAt.current = Date.now()
     setPaused(true)
-    void window.notebro.recorder.pause()
+    void window.memodillo.recorder.pause()
   }
 
   const handleResume = (): void => {
     if (pausedAt.current !== null) pausedTotal.current += Date.now() - pausedAt.current
     pausedAt.current = null
     setPaused(false)
-    void window.notebro.recorder.resume()
+    void window.memodillo.recorder.resume()
   }
 
   const deleteFolder = async (id: string, name: string): Promise<void> => {
     const notesInside = library.notes.filter((note) => note.folderId === id).length
-    const confirmed = await window.notebro.ui.confirm({
+    const confirmed = await window.memodillo.ui.confirm({
       title: 'Elimina cartella',
       message: `Eliminare la cartella "${name}"?`,
       detail:
@@ -502,13 +502,13 @@ export function App(): React.JSX.Element {
       confirmLabel: 'Elimina cartella'
     })
     if (!confirmed) return
-    setLibrary(await window.notebro.library.deleteFolder(id))
+    setLibrary(await window.memodillo.library.deleteFolder(id))
     // Showing a folder that no longer exists would leave an empty list.
     setSelection((current) => (current === id ? ALL_NOTES : current))
   }
 
   const createFolder = async (name: string): Promise<string> => {
-    const { library: next, folderId } = await window.notebro.library.createFolder(name)
+    const { library: next, folderId } = await window.memodillo.library.createFolder(name)
     setLibrary(next)
     return folderId
   }
@@ -522,7 +522,7 @@ export function App(): React.JSX.Element {
     if (!result) return
     setSaving(true)
     try {
-      const { library: next, note } = await window.notebro.notes.save({
+      const { library: next, note } = await window.memodillo.notes.save({
         sessionId: result.sessionId,
         title: input.title,
         folderId: input.folderId,
@@ -561,11 +561,11 @@ export function App(): React.JSX.Element {
           )
           .join('\n\n')
       : undefined
-    await window.notebro.notes.export({ title, summary, transcript })
+    await window.memodillo.notes.export({ title, summary, transcript })
   }
 
   const openNoteById = async (id: string): Promise<void> => {
-    const note = await window.notebro.notes.get(id)
+    const note = await window.memodillo.notes.get(id)
     if (note) {
       setOpenNote(note)
       setScreen('note')
@@ -626,7 +626,7 @@ export function App(): React.JSX.Element {
         onOpenSettings={() => setScreen('settings')}
         onCreateFolder={(name) => void createFolder(name)}
         onRenameFolder={(id, name) => {
-          void window.notebro.library.renameFolder(id, name).then(setLibrary)
+          void window.memodillo.library.renameFolder(id, name).then(setLibrary)
         }}
         onDeleteFolder={(id, name) => void deleteFolder(id, name)}
       />
@@ -667,13 +667,13 @@ export function App(): React.JSX.Element {
                 void patch({ captureSystem: false })
               }}
               onOpenScreenSettings={() =>
-                void window.notebro.system.openScreenRecordingSettings()
+                void window.memodillo.system.openScreenRecordingSettings()
               }
-              onRestart={() => void window.notebro.system.restart()}
+              onRestart={() => void window.memodillo.system.restart()}
               systemAudioTest={systemAudioTest}
               onTestSystemAudio={() => {
                 setTesting(true)
-                void window.notebro.system
+                void window.memodillo.system
                   .testSystemAudio()
                   .then(setSystemAudioTest)
                   .finally(() => {
@@ -692,7 +692,7 @@ export function App(): React.JSX.Element {
               seen={seen}
               receiving={receiving}
               onOpenScreenSettings={() =>
-                void window.notebro.system.openScreenRecordingSettings()
+                void window.memodillo.system.openScreenRecordingSettings()
               }
               paused={paused}
               captureMic={settings.captureMic}
@@ -720,7 +720,7 @@ export function App(): React.JSX.Element {
               diarizing={settings.diarization && shownJob.channels.includes('them')}
               error={shownJob.error ?? null}
               onCancel={() => {
-                if (shownJob.sessionId === runningId) void window.notebro.process.cancel()
+                if (shownJob.sessionId === runningId) void window.memodillo.process.cancel()
                 dropJob(shownJob.sessionId)
                 setScreen('record')
               }}
@@ -746,7 +746,7 @@ export function App(): React.JSX.Element {
               labels={settings.speakerLabels}
               saving={saving}
               audioUrl={
-                settings.keepAudio ? `notebro-audio://session/${result.sessionId}` : null
+                settings.keepAudio ? `memodillo-audio://session/${result.sessionId}` : null
               }
               onSave={(input) => void handleSave(input)}
               onCreateFolder={createFolder}
@@ -754,7 +754,7 @@ export function App(): React.JSX.Element {
                 void exportMarkdown(title, summary, result.segments, false)
               }
               onDiscard={() => {
-                void window.notebro.ui
+                void window.memodillo.ui
                   .confirm({
                     title: 'Scarta riassunto',
                     message: 'Scartare questo riassunto?',
@@ -764,7 +764,7 @@ export function App(): React.JSX.Element {
                   })
                   .then((confirmed) => {
                     if (!confirmed) return
-                    void window.notebro.draft.clear(result.sessionId)
+                    void window.memodillo.draft.clear(result.sessionId)
                     setResults((previous) => previous.filter((item) => item.sessionId !== result.sessionId))
                     // Another unfiled summary, if any, is shown next.
                     if (results.length <= 1) setScreen('record')
@@ -792,7 +792,7 @@ export function App(): React.JSX.Element {
                 setScreen('library')
               }}
               onUpdate={(changes) => {
-                void window.notebro.notes.update(openNote.id, changes).then((next) => {
+                void window.memodillo.notes.update(openNote.id, changes).then((next) => {
                   setLibrary(next)
                   setOpenNote((previous) =>
                     previous ? { ...previous, ...changes, summary: changes.summary ?? previous.summary } : previous
@@ -800,7 +800,7 @@ export function App(): React.JSX.Element {
                 })
               }}
               onDelete={() => {
-                void window.notebro.notes.remove(openNote.id).then((next) => {
+                void window.memodillo.notes.remove(openNote.id).then((next) => {
                   setLibrary(next)
                   setOpenNote(null)
                   setScreen('library')
@@ -814,7 +814,7 @@ export function App(): React.JSX.Element {
                   withTranscript
                 )
               }
-              onReveal={() => void window.notebro.notes.reveal(openNote.id)}
+              onReveal={() => void window.memodillo.notes.reveal(openNote.id)}
             />
           )}
 
@@ -831,20 +831,20 @@ export function App(): React.JSX.Element {
               storage={storage}
               compressProgress={compressProgress}
               onCompressAudio={() => {
-                void window.notebro.storage
+                void window.memodillo.storage
                   .compress()
-                  .then(() => window.notebro.storage.report().then(setStorage))
+                  .then(() => window.memodillo.storage.report().then(setStorage))
                   .catch((error: Error) => setFatal(error.message))
               }}
               onCleanSessions={() => {
-                void window.notebro.storage
+                void window.memodillo.storage
                   .cleanSessions()
-                  .then(() => window.notebro.storage.report().then(setStorage))
+                  .then(() => window.memodillo.storage.report().then(setStorage))
               }}
               diarizationDownload={diarizationDownload}
               onDownloadDiarization={() => {
                 setDiarizationDownload({ receivedBytes: 0, totalBytes: 0, done: false })
-                void window.notebro.diarization
+                void window.memodillo.diarization
                   .download()
                   .then((status) => {
                     setDiarization(status)
@@ -854,7 +854,7 @@ export function App(): React.JSX.Element {
                   .catch((error: Error) => setFatal(error.message))
               }}
               onDeleteDiarization={() => {
-                void window.notebro.diarization.remove().then((status) => {
+                void window.memodillo.diarization.remove().then((status) => {
                   setDiarization(status)
                   setDiarizationDownload(null)
                   void patch({ diarization: false })
@@ -863,23 +863,23 @@ export function App(): React.JSX.Element {
               busyModel={busyModel}
               onDownloadModel={(name) => {
                 setBusyModel(name)
-                void window.notebro.whisper
+                void window.memodillo.whisper
                   .download(name)
                   .then(setWhisper)
                   .catch((error: Error) => setFatal(error.message))
                   .finally(() => setBusyModel(null))
               }}
               onDeleteModel={(name) => {
-                void window.notebro.whisper.deleteModel(name).then(setWhisper)
+                void window.memodillo.whisper.deleteModel(name).then(setWhisper)
               }}
               onProvidersChanged={() => void refreshEngines()}
               onRefresh={() => void refreshEngines()}
               onOpenScreenSettings={() =>
-                void window.notebro.system.openScreenRecordingSettings()
+                void window.memodillo.system.openScreenRecordingSettings()
               }
-              onOpenMicSettings={() => void window.notebro.system.openMicrophoneSettings()}
-              onOpenLog={() => void window.notebro.system.openLog()}
-              onRestart={() => void window.notebro.system.restart()}
+              onOpenMicSettings={() => void window.memodillo.system.openMicrophoneSettings()}
+              onOpenLog={() => void window.memodillo.system.openLog()}
+              onRestart={() => void window.memodillo.system.restart()}
               onBack={() => setScreen('record')}
             />
           )}

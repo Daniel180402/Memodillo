@@ -100,7 +100,7 @@ export function SettingsView({
         </button>
       </div>
       <p className="subtitle">
-        NoteBro trascrive sempre in locale con whisper.cpp. Il riassunto lo scrive il servizio che
+        Memodillo trascrive sempre in locale con whisper.cpp. Il riassunto lo scrive il servizio che
         scegli: Ollama in locale per tenere tutto sul computer, oppure un servizio in rete.
       </p>
 
@@ -249,7 +249,7 @@ export function SettingsView({
           <span>
             <span className="toggle__label">Trascrivi durante la call (sperimentale)</span>
             <span className="toggle__hint">
-              Usa whisper-server, che NoteBro avvia a inizio registrazione e chiude alla fine.
+              Usa whisper-server, che Memodillo avvia a inizio registrazione e chiude alla fine.
             </span>
           </span>
         </label>
@@ -319,7 +319,7 @@ export function SettingsView({
             </span>
           </div>
           <p className="faint" style={{ marginTop: 0 }}>
-            Per sentire il tuo interlocutore, NoteBro usa ScreenCaptureKit: macOS lo classifica
+            Per sentire il tuo interlocutore, Memodillo usa ScreenCaptureKit: macOS lo classifica
             sotto "Registrazione schermo e audio di sistema". Non vengono salvate immagini dello
             schermo, solo l'audio. Dopo aver concesso il permesso, riavvia l'app.
           </p>
@@ -331,7 +331,7 @@ export function SettingsView({
               Apri impostazioni microfono
             </button>
             <button type="button" className="btn btn--primary" onClick={onRestart}>
-              Riavvia NoteBro
+              Riavvia Memodillo
             </button>
           </div>
           <p className="faint" style={{ marginBottom: 0, marginTop: 14 }}>
@@ -720,7 +720,7 @@ function NotesLocation({
   const [moving, setMoving] = useState(false)
 
   useEffect(() => {
-    void window.notebro.notes.defaultDirectory().then(setDefaultDir)
+    void window.memodillo.notes.defaultDirectory().then(setDefaultDir)
   }, [])
 
   const current = settings.notesDirectory || defaultDir
@@ -728,7 +728,7 @@ function NotesLocation({
 
   const choose = async (): Promise<void> => {
     setMessage(null)
-    const result = await window.notebro.notes.chooseDirectory()
+    const result = await window.memodillo.notes.chooseDirectory()
     if (result.error) setMessage({ ok: false, text: result.error })
     else if (result.path) onPatch({ notesDirectory: result.path })
   }
@@ -737,7 +737,7 @@ function NotesLocation({
     setMoving(true)
     setMessage(null)
     try {
-      const result = await window.notebro.notes.reorganize()
+      const result = await window.memodillo.notes.reorganize()
       setMessage(
         result.failed.length > 0
           ? {

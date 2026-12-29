@@ -143,7 +143,7 @@ export async function run(options: RunOptions): Promise<ProcessResult> {
     if (empty.length > 0) {
       const names = empty.map((channel) => settings.speakerLabels[channel.speaker]).join(' e ')
       throw new Error(
-        `Il canale "${names}" non ha ricevuto alcun audio, quindi non c'è nulla da trascrivere. Se si tratta dell'audio di sistema, manca il permesso "Registrazione schermo e audio di sistema": concedilo e riavvia NoteBro.`
+        `Il canale "${names}" non ha ricevuto alcun audio, quindi non c'è nulla da trascrivere. Se si tratta dell'audio di sistema, manca il permesso "Registrazione schermo e audio di sistema": concedilo e riavvia Memodillo.`
       )
     }
     throw new Error(
