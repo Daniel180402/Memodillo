@@ -20,7 +20,7 @@
 
 Recording and transcription happen on your computer. So does the summary, unless you choose an online service for it.
 
-> The app's interface is currently in Italian only.
+The app speaks **English and Italian**. On Windows you choose in the installer, elsewhere the first time you open it. You can change it later in Settings.
 
 ## Download
 
@@ -46,7 +46,7 @@ Recording and transcription happen on your computer. So does the summary, unless
 
 **Windows**
 
-1. Run the installer.
+1. Run the installer and choose the language.
 2. If SmartScreen appears, click **More info → Run anyway**.
 
 **Linux**

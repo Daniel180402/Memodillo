@@ -44,6 +44,18 @@ npm run smoke -- <path to the packaged executable>
 
 `smoke` starts a packaged app on empty folders and checks that the window draws, data reaches the disk and the bundled whisper runs. Add `--without-whisper` when it was not compiled.
 
+### Languages
+
+Texts are written in Italian where they are used, wrapped in `t('…')`, and the Italian doubles as the key of the English in `src/shared/locales/en.ts`. Texts kept in constants are marked with `msg('…')` and go through `t` where they are shown. `npm test` fails when a text has no English, or an English is no longer used.
+
+The choice is `interfaceLanguage` in `settings.json`:
+
+- settings from before it existed mean Italian;
+- on Windows the installer writes its choice to `resources/language` (`build/installer.nsh`), read when there are no settings yet;
+- otherwise the app opens in English and asks.
+
+The files on disk do not depend on it: folders and the usual states (`Da fare`, `In corso`, `In attesa`, `Fatto`) keep their Italian names and are translated on screen. Summaries follow the language of the conversation.
+
 ### Source map
 
 | Path | Contents |
@@ -56,6 +68,7 @@ npm run smoke -- <path to the packaged executable>
 | `src/main/transcript.ts` | from whisper's output to a dialogue |
 | `src/main/pipeline.ts` | recording → transcript → summary |
 | `src/main/diarization.ts` | telling remote voices apart |
+| `src/shared/i18n.ts` | language of the interface |
 | `src/shared/` | types and rules used by both sides |
 | `src/renderer/src/components/workspace/` | board, notes, projects |
 | `native/macos/` | ScreenCaptureKit helper in Swift |
