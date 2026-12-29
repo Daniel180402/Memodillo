@@ -2,7 +2,7 @@ import { existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { constants } from 'node:fs'
 import { access, writeFile } from 'node:fs/promises'
-import { BrowserWindow, app, dialog, ipcMain, session, shell } from 'electron'
+import { BrowserWindow, app, dialog, ipcMain, nativeTheme, session, shell } from 'electron'
 import { handleAudioRequests, registerAudioScheme } from './audio-protocol'
 import * as diarization from './diarization'
 import { clearDraft, loadDrafts, saveDraft } from './draft'
@@ -49,7 +49,7 @@ function createWindow(): void {
     minWidth: 940,
     minHeight: 640,
     show: false,
-    backgroundColor: '#0f1115',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#141210' : '#f7f4ef',
     title: 'Memodillo',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     webPreferences: {

@@ -1,16 +1,17 @@
 :root {
-  --bg: #0f1115;
-  --bg-elevated: #161a21;
-  --bg-input: #1c212b;
-  --panel: #13171e;
-  --border: #262c38;
-  --border-strong: #353d4d;
-  --text: #e8ecf3;
-  --text-muted: #98a2b5;
-  --text-faint: #6b7688;
-  --accent: #5b8cff;
-  --accent-hover: #6f9bff;
-  --accent-soft: rgba(91, 140, 255, 0.14);
+  --bg: #141210;
+  --bg-elevated: #1d1a17;
+  --bg-input: #25211d;
+  --panel: #191613;
+  --border: #2f2a25;
+  --border-strong: #443c34;
+  --text: #f1ece6;
+  --text-muted: #ada396;
+  --text-faint: #8a7f73;
+  --accent: #e08a4f;
+  --accent-hover: #eb9b63;
+  --accent-soft: rgba(224, 138, 79, 0.15);
+  --on-accent: #1c1109;
   --danger: #f2555a;
   --danger-soft: rgba(242, 85, 90, 0.14);
   --success: #3ecf8e;
@@ -25,18 +26,19 @@
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f5f6f8;
+    --bg: #f7f4ef;
     --bg-elevated: #ffffff;
     --bg-input: #ffffff;
     --panel: #ffffff;
-    --border: #e2e5ea;
-    --border-strong: #cdd2da;
-    --text: #1b1f27;
-    --text-muted: #5c6575;
-    --text-faint: #8a93a3;
-    --accent: #2f6bf0;
-    --accent-hover: #2559d8;
-    --accent-soft: rgba(47, 107, 240, 0.1);
+    --border: #e6dfd5;
+    --border-strong: #d2c8ba;
+    --text: #231d17;
+    --text-muted: #665c51;
+    --text-faint: #857a6d;
+    --accent: #b0561d;
+    --accent-hover: #964716;
+    --accent-soft: rgba(176, 86, 29, 0.1);
+    --on-accent: #ffffff;
     --danger: #d93a41;
     --danger-soft: rgba(217, 58, 65, 0.1);
     --success: #1a9e6a;
@@ -169,6 +171,13 @@ textarea {
   max-width: 1080px;
 }
 
+.main__body--full {
+  max-width: 1500px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 /* ---------- Typography ---------- */
 
 h1 {
@@ -223,7 +232,7 @@ h2 {
 .btn--primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .btn--primary:hover:not(:disabled) {
@@ -268,7 +277,7 @@ h2 {
 .btn--record {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-size: 15px;
   padding: 13px 26px;
   border-radius: 12px;
@@ -1019,7 +1028,7 @@ label.field > span {
   border: none;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-size: 12px;
   cursor: pointer;
   display: grid;
