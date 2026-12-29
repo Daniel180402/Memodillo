@@ -5,6 +5,7 @@ import { TASK_STATUSES } from '@shared/tasks'
 import type { Library, Task, TaskStatus, Workspace } from '@shared/types'
 import { formatDate, formatDuration } from '../../format'
 import { ALL_NOTES, UNFILED } from '../Sidebar'
+import { Armadillo } from './Armadillo'
 import { Board } from './Board'
 import { ImportCard } from './ImportCard'
 import { Chip, IconButton, cn } from './ui'
@@ -155,6 +156,7 @@ export function ProjectView({
   return (
     <Tabs.Root value={tab} onValueChange={(value) => onTab(value as ProjectTab)} className="flex min-h-0 flex-1 flex-col">
       <div className="mb-4 flex flex-wrap items-center gap-2">
+        {everything && <Armadillo />}
         <h1 className="m-0 min-w-0 truncate">{heading}</h1>
         <IconButton
           label={/Mac/.test(navigator.platform) ? 'Mostra nel Finder' : 'Apri la cartella'}

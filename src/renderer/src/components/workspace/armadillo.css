@@ -1,0 +1,72 @@
+.armadillo {
+  flex: none;
+  transform-origin: 50% 92%;
+  animation: armadillo-breathe 4.5s ease-in-out infinite;
+}
+
+.armadillo__arm {
+  transform-origin: 80px 76px;
+}
+
+.armadillo__ear {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.armadillo__eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 55%;
+}
+
+.armadillo--wave .armadillo__arm {
+  animation: armadillo-wave 2.4s ease-in-out;
+}
+
+.armadillo--blink .armadillo__eyes {
+  animation: armadillo-blink 0.26s ease-in-out;
+}
+
+.armadillo--ears .armadillo__ear {
+  animation: armadillo-ear 0.9s ease-in-out;
+}
+
+@keyframes armadillo-breathe {
+  50% {
+    transform: scale(1.012, 1.025);
+  }
+}
+
+@keyframes armadillo-wave {
+  15%,
+  45%,
+  75% {
+    transform: rotate(18deg);
+  }
+  30%,
+  60% {
+    transform: rotate(-7deg);
+  }
+}
+
+@keyframes armadillo-blink {
+  50% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes armadillo-ear {
+  30%,
+  70% {
+    transform: rotate(7deg);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .armadillo,
+  .armadillo * {
+    animation: none !important;
+  }
+}
