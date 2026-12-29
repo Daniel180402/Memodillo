@@ -1,9 +1,12 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type {
   DownloadProgress,
+  ImportReport,
   Library,
   LevelUpdate,
   Note,
+  Page,
+  PagePatch,
   ProcessProgress,
   ProcessResult,
   RecordingResult,
@@ -11,6 +14,9 @@ import type {
   Settings,
   SpeakerId,
   StartRecordingOptions,
+  Task,
+  TaskPatch,
+  Workspace,
   SystemAudioCapability,
   MonitorSource,
   ProviderCheck,
@@ -235,6 +241,34 @@ const api = {
       summary: string
       transcript?: string
     }): Promise<{ saved: boolean; path?: string }> => ipcRenderer.invoke('notes:export', input)
+  },
+
+  workspace: {
+    load: (): Promise<Workspace> => ipcRenderer.invoke('workspace:load'),
+    /** Opens a project's folder, or the one holding them all. */
+    reveal: (projectId: string | null): Promise<void> => ipcRenderer.invoke('workspace:reveal', projectId)
+  },
+
+  tasks: {
+    create: (task: Partial<Task> & { title: string }): Promise<Task> => ipcRenderer.invoke('tasks:create', task),
+    update: (id: string, patch: TaskPatch): Promise<Task> => ipcRenderer.invoke('tasks:update', id, patch),
+    remove: (id: string): Promise<void> => ipcRenderer.invoke('tasks:delete', id)
+  },
+
+  pages: {
+    get: (id: string): Promise<Page | null> => ipcRenderer.invoke('pages:get', id),
+    create: (input: { title: string; projectId: string | null }): Promise<Page> =>
+      ipcRenderer.invoke('pages:create', input),
+    update: (id: string, patch: PagePatch): Promise<Page> => ipcRenderer.invoke('pages:update', id, patch),
+    remove: (id: string): Promise<void> => ipcRenderer.invoke('pages:delete', id)
+  },
+
+  imports: {
+    sources: (): Promise<{ noteBro: boolean; pieceOfPaper: boolean }> => ipcRenderer.invoke('import:sources'),
+    noteBro: (): Promise<ImportReport> => ipcRenderer.invoke('import:noteBro'),
+    pieceOfPaper: (): Promise<ImportReport> => ipcRenderer.invoke('import:pieceOfPaper'),
+    /** Asks for the exported file; null when the user backs out. */
+    tasks: (): Promise<ImportReport | null> => ipcRenderer.invoke('import:tasks')
   },
 
   session: {
