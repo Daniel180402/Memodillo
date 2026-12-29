@@ -4,9 +4,9 @@ dist/
 tests/.build/
 *.tsbuildinfo
 
-# Compiled native helper: rebuilt by "npm run native:mac".
-resources/bin/memodillo-sysaudio
-resources/bin/*.exe
+# Compiled binaries: rebuilt by "npm run native:mac" and "npm run native:whisper".
+resources/bin/*
+!resources/bin/.gitkeep
 
 .claude/
 

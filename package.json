@@ -1,7 +1,8 @@
 {
   "name": "memodillo",
   "version": "1.0.0",
-  "description": "Registra microfono e audio di sistema, trascrive e riassume in locale",
+  "description": "Record calls, take notes and track tasks, all in one project folder",
+  "homepage": "https://github.com/Daniel180402/Memodillo",
   "main": "out/main/index.js",
   "author": "Daniel Jarnig",
   "license": "MIT",
@@ -13,11 +14,13 @@
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "native:mac": "node scripts/build-native.mjs",
+    "native:whisper": "node scripts/build-whisper.mjs",
     "build": "electron-vite build",
     "dist:mac": "npm run cert:mac && npm run native:mac && npm run build && electron-builder --mac",
     "dist:win": "npm run build && electron-builder --win",
     "dist:linux": "npm run build && electron-builder --linux",
     "test": "node tests/run.mjs",
+    "smoke": "node scripts/smoke.mjs",
     "test:integration": "node tests/run.mjs --integration",
     "cert:mac": "node scripts/make-signing-cert.mjs"
   },
