@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { BrowserWindow, app, dialog, ipcMain, shell } from 'electron'
-import type { ImportReport, PagePatch, Settings, Task, TaskPatch } from '@shared/types'
+import type { Board, ImportReport, PagePatch, Settings, Task, TaskPatch } from '@shared/types'
 import { importModels, importNoteBro, importPieceOfPaper, importTasks } from './importers'
 import { logLine } from './log'
 import { modelsDir, settingsFile } from './paths'
@@ -47,6 +47,13 @@ export function registerWorkspaceIpc(window: () => BrowserWindow | null): void {
     const project = (await vault.projects()).find(({ item }) => item.id === projectId)
     await shell.openPath(project?.path ?? vault.root)
   })
+
+  ipcMain.handle('boards:save', async (_event, projectId: string, board: Board, moves: Record<string, string>) =>
+    (await getVault()).saveBoard(projectId, board, moves)
+  )
+  ipcMain.handle('boards:delete', async (_event, projectId: string, boardId: string) =>
+    (await getVault()).deleteBoard(projectId, boardId)
+  )
 
   ipcMain.handle('tasks:create', async (_event, task: Partial<Task> & { title: string }) =>
     (await getVault()).createTask(task)

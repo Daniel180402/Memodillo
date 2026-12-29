@@ -3,7 +3,7 @@
  *
  *   <root>/
  *     Telethon/
- *       .progetto.json              id of the project, order of its pages
+ *       .progetto.json              id of the project, its boards, order of its pages
  *       Appunti/Kickoff.md          one page
  *       Task/Risposta sul deploy.md one task, its fields in the YAML header
  *       Registrazioni/Call con Paolo/
@@ -20,7 +20,20 @@ import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, readdirSync } from 'node:fs'
 import { cp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, relative } from 'node:path'
+import {
+  DEFAULT_BOARD,
+  boardProblem,
+  boardsFrom,
+  columnOfKind,
+  equivalent,
+  locate,
+  placeById,
+  sameLabel,
+  type Place
+} from '@shared/boards'
+import { TASK_STATUSES } from '@shared/tasks'
 import type {
+  Board,
   Folder,
   NoteMeta,
   NoteNaming,
@@ -28,7 +41,6 @@ import type {
   PagePatch,
   Task,
   TaskPatch,
-  TaskStatus,
   Workspace
 } from '@shared/types'
 import { formatDocument, parseDocument, type Properties } from './frontmatter'
@@ -42,19 +54,13 @@ export const UNFILED_DIR = 'Senza progetto'
 
 export type Section = 'Appunti' | 'Registrazioni' | 'Task'
 
-/** What is written in the header, so the files read well on their own. */
-const STATUS_LABEL: Record<TaskStatus, string> = {
-  todo: 'da fare',
-  doing: 'in corso',
-  waiting: 'in attesa',
-  done: 'fatto'
-}
-
 interface Manifest {
   id: string
   createdAt: number
   /** Page ids in the order they are listed; pages not named come after. */
   pageOrder?: string[]
+  /** Missing until the user changes the usual one. */
+  boards?: Board[]
 }
 
 export interface Located<T> {
@@ -65,6 +71,7 @@ export interface Located<T> {
 
 export interface LocatedProject extends Located<Folder> {
   manifest: Manifest
+  boards: Board[]
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
@@ -122,12 +129,20 @@ const time = (value: unknown): number | null => {
 const stamp = (value: number | null): string | undefined =>
   value === null ? undefined : new Date(value).toISOString()
 
-function statusFrom(value: unknown): TaskStatus {
-  const wanted = text(value).trim().toLowerCase()
-  const found = (Object.keys(STATUS_LABEL) as TaskStatus[]).find(
-    (status) => STATUS_LABEL[status] === wanted || status === wanted
-  )
-  return found ?? 'todo'
+/** How a place is written in a task's header; the first board goes without saying. */
+function placeProperties(boards: Board[], { board, column }: Place): Properties {
+  const usual = TASK_STATUSES.some(({ label }) => sameLabel(label, column.name))
+  return {
+    stato: usual ? column.name.toLowerCase() : column.name,
+    board: board.id === boards[0].id ? undefined : board.name
+  }
+}
+
+/** Remembers the names no longer in use, for files that still carry them. */
+function withFormer<T extends { name: string; was?: string[] }>(item: T, former: string[]): T {
+  const was = [...new Set([...(item.was ?? []), ...former])].filter((name) => !sameLabel(name, item.name))
+  const { was: _was, ...rest } = item
+  return (was.length > 0 ? { ...rest, was } : rest) as T
 }
 
 export function excerptOf(markdown: string): string {
@@ -187,28 +202,37 @@ export class Vault {
       found.push({
         path,
         item: { id, name, createdAt },
-        manifest: { id, createdAt, pageOrder: list(manifest.pageOrder) }
+        manifest: {
+          id,
+          createdAt,
+          pageOrder: list(manifest.pageOrder),
+          ...(manifest.boards && { boards: manifest.boards })
+        },
+        boards: boardsFrom(manifest.boards)
       })
     }
     return found.sort((a, b) => a.item.name.localeCompare(b.item.name, 'it', { numeric: true }))
   }
 
   /** Every folder that can hold sections, the unfiled one last. */
-  private async homes(): Promise<Array<{ projectId: string | null; path: string; pageOrder: string[] }>> {
+  private async homes(): Promise<
+    Array<{ projectId: string | null; path: string; pageOrder: string[]; boards: Board[] }>
+  > {
     const projects = await this.projects()
     return [
       ...projects.map((project) => ({
         projectId: project.item.id as string | null,
         path: project.path,
-        pageOrder: project.manifest.pageOrder ?? []
+        pageOrder: project.manifest.pageOrder ?? [],
+        boards: project.boards
       })),
-      { projectId: null, path: join(this.root, UNFILED_DIR), pageOrder: [] }
+      { projectId: null, path: join(this.root, UNFILED_DIR), pageOrder: [], boards: [DEFAULT_BOARD] }
     ]
   }
 
   private async documents(
     section: Section
-  ): Promise<Array<{ id: string; projectId: string | null; path: string; properties: Properties; body: string; title: string; createdAt: number; updatedAt: number; rank: number }>> {
+  ): Promise<Array<{ id: string; projectId: string | null; boards: Board[]; path: string; properties: Properties; body: string; title: string; createdAt: number; updatedAt: number; rank: number }>> {
     const seen = new Set<string>()
     const found = []
     for (const home of await this.homes()) {
@@ -228,6 +252,7 @@ export class Vault {
         found.push({
           id,
           projectId: home.projectId,
+          boards: home.boards,
           path,
           properties,
           body,
@@ -255,24 +280,35 @@ export class Vault {
     const documents = await this.documents('Task')
     return documents
       .sort((a, b) => a.createdAt - b.createdAt)
-      .map(({ id, projectId, path, title, createdAt, properties, body }) => ({
-        path,
-        item: {
-          id,
-          projectId,
-          title,
-          status: statusFrom(properties.stato),
-          people: list(properties.persone),
-          link: text(properties.link),
-          note: body.replace(/\s+$/, ''),
-          createdAt,
-          doneAt: time(properties.chiuso),
-          lastActivityAt: time(properties.aggiornato),
-          nextCheckAt: time(properties.richiedere),
-          recordings: list(properties.registrazioni),
-          pages: list(properties.appunti)
+      .map(({ id, projectId, boards, path, title, createdAt, properties, body }) => {
+        const doneAt = time(properties.chiuso)
+        const { board, column } = locate(boards, {
+          board: text(properties.board),
+          column: text(properties.stato),
+          closed: doneAt !== null
+        })
+        return {
+          path,
+          item: {
+            id,
+            projectId,
+            title,
+            status: column.kind,
+            boardId: board.id,
+            columnId: column.id,
+            columnName: column.name,
+            people: list(properties.persone),
+            link: text(properties.link),
+            note: body.replace(/\s+$/, ''),
+            createdAt,
+            doneAt,
+            lastActivityAt: time(properties.aggiornato),
+            nextCheckAt: time(properties.richiedere),
+            recordings: list(properties.registrazioni),
+            pages: list(properties.appunti)
+          }
         }
-      }))
+      })
   }
 
   async recordings(): Promise<Array<Located<NoteMeta>>> {
@@ -299,7 +335,7 @@ export class Vault {
   async workspace(): Promise<Workspace> {
     const [projects, tasks, pages] = await Promise.all([this.projects(), this.tasks(), this.pages()])
     return {
-      projects: projects.map((project) => project.item),
+      projects: projects.map((project) => ({ ...project.item, boards: project.boards })),
       tasks: tasks.map((task) => task.item),
       pages: pages.map(({ item: { body: _body, ...meta } }) => meta)
     }
@@ -333,6 +369,11 @@ export class Vault {
   removeProject(id: string): Promise<void> {
     return this.exclusive(async () => {
       const project = await this.requireProject(id)
+      // The unfiled ones have the usual columns: say it in words they know.
+      for (const task of await this.tasksOf(id)) {
+        const from = placeById(project.boards, task.item.boardId, task.item.columnId)
+        if (from) await this.rewritePlace(task, [DEFAULT_BOARD], equivalent([DEFAULT_BOARD], from), from)
+      }
       for (const section of ['Appunti', 'Task'] as const) {
         for (const name of await entries(join(project.path, section), 'file')) {
           await this.relocate(join(project.path, section, name), null, section)
@@ -351,6 +392,107 @@ export class Vault {
       const project = await this.requireProject(projectId)
       await this.writeManifest(project.path, { ...project.manifest, pageOrder })
     })
+  }
+
+  // ---------- Boards ----------
+
+  /**
+   * Adds a board to a project, or changes one. `moves` says where the tasks of
+   * each removed column go; without it they join a column of the same kind.
+   */
+  saveBoard(projectId: string, input: Board, moves: Record<string, string> = {}): Promise<Board> {
+    return this.exclusive(async () => {
+      const project = await this.requireProject(projectId)
+      const old = project.boards.find((board) => board.id === input.id)
+      const problem = boardProblem(input, project.boards.filter((board) => board !== old))
+      if (problem) throw new Error(problem)
+
+      const target = (id: string, kind: Task['status']): string =>
+        (input.columns.find((column) => column.id === id) ??
+          input.columns.find((column) => column.id === moves[id]) ??
+          columnOfKind(input, kind)).id
+      // A crash halfway leaves tasks with the old names: they still lead here.
+      const former = (id: string): string[] =>
+        (old?.columns ?? []).filter((column) => target(column.id, column.kind) === id).map((column) => column.name)
+      const next: Board = withFormer(
+        {
+          id: input.id,
+          name: input.name.trim(),
+          was: old?.was,
+          columns: input.columns.map(({ id, name, kind, color }) =>
+            withFormer(
+              {
+                id,
+                name: name.trim(),
+                kind,
+                ...(color && { color }),
+                was: old?.columns.find((column) => column.id === id)?.was
+              },
+              former(id)
+            )
+          )
+        },
+        old ? [old.name] : []
+      )
+      const boards = old ? project.boards.map((board) => (board === old ? next : board)) : [...project.boards, next]
+      await this.applyBoards(project, boards, (place) =>
+        place.board === old
+          ? (placeById(boards, next.id, target(place.column.id, place.column.kind)) as Place)
+          : place
+      )
+      return next
+    })
+  }
+
+  /** Removes a board; its tasks move to the first one left. */
+  deleteBoard(projectId: string, boardId: string): Promise<void> {
+    return this.exclusive(async () => {
+      const project = await this.requireProject(projectId)
+      const old = project.boards.find((board) => board.id === boardId)
+      if (!old) return
+      const [first, ...others] = project.boards.filter((board) => board !== old)
+      if (!first) throw new Error('Un progetto ha sempre almeno una board.')
+      const target = (column: Place['column']): string =>
+        equivalent([first], { board: old, column }).column.id
+      const next: Board = {
+        ...withFormer(first, [old.name]),
+        columns: first.columns.map((column) =>
+          withFormer(column, old.columns.filter((gone) => target(gone) === column.id).map((gone) => gone.name))
+        )
+      }
+      const boards = [next, ...others]
+      await this.applyBoards(project, boards, (place) =>
+        place.board === old ? (placeById(boards, next.id, target(place.column)) as Place) : place
+      )
+    })
+  }
+
+  private async applyBoards(project: LocatedProject, boards: Board[], target: (place: Place) => Place): Promise<void> {
+    const tasks = await this.tasksOf(project.item.id)
+    await this.writeManifest(project.path, { ...project.manifest, boards })
+    for (const task of tasks) {
+      const from = placeById(project.boards, task.item.boardId, task.item.columnId)
+      if (from) await this.rewritePlace(task, boards, target(from), from)
+    }
+  }
+
+  private async tasksOf(projectId: string): Promise<Array<Located<Task>>> {
+    return (await this.tasks()).filter((task) => task.item.projectId === projectId)
+  }
+
+  /** Updates only the place in a task's header; a file that need not change is not touched. */
+  private async rewritePlace(task: Located<Task>, boards: Board[], to: Place, from: Place): Promise<void> {
+    const { properties, body } = parseDocument(await readFile(task.path, 'utf8'))
+    const kept = to.board.name === from.board.name && to.column.name === from.column.name
+    if (kept && to.column.kind === from.column.kind) return
+    const next: Properties = { ...properties, ...placeProperties(boards, to) }
+    if (to.column.kind === 'done') next.chiuso = properties.chiuso ?? stamp(this.now())
+    else next.chiuso = undefined
+    await writeAtomic(task.path, formatDocument(next, body))
+  }
+
+  private async boardsOf(projectId: string | null): Promise<Board[]> {
+    return projectId === null ? [DEFAULT_BOARD] : (await this.requireProject(projectId)).boards
   }
 
   private async writeManifest(path: string, manifest: Manifest): Promise<void> {
@@ -464,10 +606,10 @@ export class Vault {
     })
   }
 
-  private taskProperties(task: Task): Properties {
+  private taskProperties(task: Task, boards: Board[], place: Place): Properties {
     return {
       id: task.id,
-      stato: STATUS_LABEL[task.status],
+      ...placeProperties(boards, place),
       persone: task.people,
       link: task.link,
       creato: stamp(task.createdAt),
@@ -482,22 +624,32 @@ export class Vault {
   /** `fields` may carry dates and an id, which is how imported tasks keep theirs. */
   createTask(fields: Partial<Task> & { title: string }): Promise<Task> {
     return this.exclusive(async () => {
+      const boards = await this.boardsOf(fields.projectId ?? null)
+      const board = boards.find((candidate) => candidate.id === fields.boardId) ?? boards[0]
+      const place = placeById(boards, board.id, fields.columnId ?? '') ?? {
+        board,
+        column: columnOfKind(board, fields.status ?? 'todo')
+      }
+      const status = place.column.kind
       const task: Task = {
         id: fields.id ?? randomUUID(),
         projectId: fields.projectId ?? null,
         title: fields.title.trim() || DEFAULT_TITLE,
-        status: fields.status ?? 'todo',
+        status,
+        boardId: board.id,
+        columnId: place.column.id,
+        columnName: place.column.name,
         people: fields.people ?? [],
         link: fields.link ?? '',
         note: fields.note ?? '',
         createdAt: fields.createdAt ?? this.now(),
-        doneAt: fields.doneAt ?? (fields.status === 'done' ? this.now() : null),
+        doneAt: fields.doneAt ?? (status === 'done' ? this.now() : null),
         lastActivityAt: fields.lastActivityAt ?? null,
         nextCheckAt: fields.nextCheckAt ?? null,
         recordings: fields.recordings ?? [],
         pages: fields.pages ?? []
       }
-      await this.writeDocument('Task', task.projectId, task.title, this.taskProperties(task), task.note)
+      await this.writeDocument('Task', task.projectId, task.title, this.taskProperties(task, boards, place), task.note)
       return task
     })
   }
@@ -509,6 +661,12 @@ export class Vault {
       const before = found.item
       const next: Task = { ...before, ...patch, lastActivityAt: this.now() }
       next.title = next.title.trim() || before.title
+      const boards = await this.boardsOf(next.projectId)
+      const place = await this.placeAfter(before, patch, boards)
+      next.status = place.column.kind
+      next.boardId = place.board.id
+      next.columnId = place.column.id
+      next.columnName = place.column.name
       if (next.status === 'done' && before.status !== 'done') next.doneAt = this.now()
       if (next.status !== 'done') next.doneAt = null
       // Reopening restarts the count of idle days, so an old reminder date is void.
@@ -518,12 +676,25 @@ export class Vault {
         'Task',
         next.projectId,
         next.title,
-        { ...properties, ...this.taskProperties(next) },
+        { ...properties, ...this.taskProperties(next, boards, place) },
         next.note,
         found.path
       )
       return next
     })
+  }
+
+  /** The place a change leads to: one asked for, one of the state asked for, or the same. */
+  private async placeAfter(before: Task, patch: TaskPatch, boards: Board[]): Promise<Place> {
+    const asked = placeById(boards, patch.boardId ?? before.boardId, patch.columnId ?? '')
+    if (asked) return asked
+    const home = await this.boardsOf(before.projectId)
+    const from = placeById(home, before.boardId, before.columnId) ?? { board: home[0], column: columnOfKind(home[0], before.status) }
+    const same = patch.projectId === undefined || patch.projectId === before.projectId
+    const place = same ? from : equivalent(boards, from)
+    return patch.status === undefined || patch.status === place.column.kind
+      ? place
+      : { board: place.board, column: columnOfKind(place.board, patch.status) }
   }
 
   deleteTask(id: string): Promise<void> {

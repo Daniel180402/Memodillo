@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { check, section, takeFailures } from './harness.mjs'
-import { frontmatter, importers, taskRules, trails, vaults } from './.build/modules.mjs'
+import { boardRules, frontmatter, importers, taskRules, trails, vaults } from './.build/modules.mjs'
 
 const { parseDocument, formatDocument } = frontmatter
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -111,6 +111,88 @@ export async function run() {
     check('stays one task', (await vault.tasks()).length === 1)
     await vault.deleteTask(task.id)
     check('deleting goes through the bin', (await vault.tasks()).length === 0 && (await readdir(bin)).length === 1)
+  }
+
+  section('vault: boards')
+  {
+    const { vault, root } = create()
+    const project = await vault.createProject('Lavoro nuovo')
+    const file = (title) => join(root, 'Lavoro nuovo', 'Task', `${title}.md`)
+    const read = (title) => readFile(file(title), 'utf8')
+    const task = async (title) => (await vault.tasks()).find(({ item }) => item.title === title).item
+    const manifest = async () => JSON.parse(await readFile(join(root, 'Lavoro nuovo', '.progetto.json'), 'utf8'))
+    const boards = async () => (await vault.workspace()).projects[0].boards
+    check('a project starts with the usual board', (await boards())[0].columns.map((c) => c.name).join() === 'Da fare,In corso,In attesa,Fatto')
+    check('and nothing is written for it', (await manifest()).boards === undefined)
+    await vault.createTask({ title: 'Vecchio', projectId: project.id, status: 'waiting' })
+    const untouched = await read('Vecchio')
+
+    const jobs = {
+      id: 'jobs',
+      name: 'Candidature',
+      columns: [
+        { id: 'a', name: 'Da inviare', kind: 'todo' },
+        { id: 'b', name: 'Inviata', kind: 'waiting' },
+        { id: 'c', name: 'Colloquio', kind: 'doing', color: 'blue' },
+        { id: 'd', name: 'Chiusa', kind: 'done' }
+      ]
+    }
+    await vault.saveBoard(project.id, jobs)
+    check('adding a board leaves the tasks of the others alone', (await read('Vecchio')) === untouched)
+    const made = await vault.createTask({ title: 'Rossi', projectId: project.id, boardId: 'jobs', columnId: 'c' })
+    check('the kind follows the column', made.status === 'doing' && made.columnName === 'Colloquio')
+    check('the file names both', /stato: Colloquio\nboard: Candidature/.test(await read('Rossi')))
+    await vault.updateTask(made.id, { recordings: [id(1)] })
+    check('other changes do not move it', (await task('Rossi')).columnId === 'c')
+    const closed = await vault.updateTask(made.id, { boardId: 'jobs', columnId: 'd' })
+    check('a closing column records when', closed.doneAt !== null)
+    const waiting = await vault.updateTask(made.id, { status: 'waiting' })
+    check('a state alone picks the column of its kind', waiting.columnId === 'b' && waiting.doneAt === null)
+
+    await vault.setPageOrder(project.id, [])
+    check('ordering pages keeps the boards', (await boards()).length === 2)
+    const renamed = { ...jobs, columns: jobs.columns.map((c) => (c.id === 'b' ? { ...c, name: 'Spedita' } : c)) }
+    const stale = await read('Rossi')
+    await vault.saveBoard(project.id, renamed)
+    check('renaming a column updates its tasks', (await read('Rossi')).includes('stato: Spedita'))
+    await writeFile(file('Rossi'), stale)
+    check('a file with the old name is still found', (await task('Rossi')).columnId === 'b')
+
+    await vault.saveBoard(project.id, { ...renamed, columns: renamed.columns.filter((c) => c.id !== 'b') }, { b: 'd' })
+    const moved = await task('Rossi')
+    check('removing a column moves its tasks where asked', moved.columnId === 'd' && moved.doneAt !== null)
+    const refused = (board) => vault.saveBoard(project.id, board).then(() => false, () => true)
+    check('refuses a board without a closed column', await refused({ ...jobs, columns: jobs.columns.slice(0, 3) }))
+    check('refuses two columns with one name', await refused({ ...jobs, columns: [...jobs.columns, { id: 'e', name: 'chiusa', kind: 'todo' }] }))
+    check('refuses two boards with one name', await refused({ ...jobs, id: 'altra', name: 'board' }))
+
+    const other = await vault.createProject('Altro')
+    const elsewhere = await vault.updateTask(made.id, { projectId: other.id })
+    check('another project gives the column of the same kind', elsewhere.columnName === 'Fatto' && elsewhere.boardId === 'default')
+    const kept = await vault.createTask({ title: 'Bianchi', projectId: project.id, boardId: 'jobs', columnId: 'c' })
+    await vault.deleteBoard(project.id, 'jobs')
+    const left = await task('Bianchi')
+    check('deleting a board moves its tasks', left.boardId === 'default' && left.columnName === 'In corso' && left.id === kept.id)
+    check('and the last one stays', await vault.deleteBoard(project.id, 'default').then(() => false, () => true))
+
+    await vault.saveBoard(project.id, { ...jobs, id: 'default', name: 'Board' }, {})
+    const ended = await vault.createTask({ title: 'Finito', projectId: project.id, columnId: 'd' })
+    await vault.removeProject(project.id)
+    const unfiled = (await vault.tasks()).find(({ item }) => item.id === ended.id)
+    check('unfiled tasks keep their state', unfiled.item.status === 'done' && unfiled.item.projectId === null)
+    check('in words that read well alone', (await readFile(unfiled.path, 'utf8')).includes('stato: fatto'))
+  }
+
+  section('boards: files edited by hand')
+  {
+    const { boardsFrom, locate } = boardRules
+    const [usual] = boardsFrom('rotto')
+    check('nonsense gives the usual board', usual.columns.length === 4)
+    const [mended] = boardsFrom([{ name: 'X', columns: [{ name: 'Uno', kind: 'boh' }, { name: 'uno' }, null] }])
+    check('missing pieces are mended', mended.columns.map((c) => `${c.name}/${c.kind}`).join() === 'Uno/todo,uno (2)/todo,Fatto/done')
+    const at = (column, closed = false) => locate([mended], { board: 'boh', column, closed }).column.name
+    check('an unknown state falls back', at('boh') === 'Uno' && at('boh', true) === 'Fatto' && at('in corso') === 'Uno')
+    check('templates can all be saved', boardRules.BOARD_TEMPLATES.every((t) => boardRules.boardProblem({ id: 'x', ...t }, []) === null))
   }
 
   section('vault: pages')

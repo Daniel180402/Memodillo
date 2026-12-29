@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type {
+  Board,
   DownloadProgress,
   ImportReport,
   Library,
@@ -247,6 +248,14 @@ const api = {
     load: (): Promise<Workspace> => ipcRenderer.invoke('workspace:load'),
     /** Opens a project's folder, or the one holding them all. */
     reveal: (projectId: string | null): Promise<void> => ipcRenderer.invoke('workspace:reveal', projectId)
+  },
+
+  boards: {
+    /** Adds or changes a board; `moves` maps each removed column to the one that takes its tasks. */
+    save: (projectId: string, board: Board, moves: Record<string, string>): Promise<Board> =>
+      ipcRenderer.invoke('boards:save', projectId, board, moves),
+    remove: (projectId: string, boardId: string): Promise<void> =>
+      ipcRenderer.invoke('boards:delete', projectId, boardId)
   },
 
   tasks: {

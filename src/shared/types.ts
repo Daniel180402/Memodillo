@@ -27,15 +27,44 @@ export interface Folder {
   createdAt: number
 }
 
-/** Where a task stands; also the columns of the board. */
+/** Where a task stands; also the kind of every column of a board. */
 export type TaskStatus = 'todo' | 'doing' | 'waiting' | 'done'
+
+export type ColumnColor = 'orange' | 'yellow' | 'green' | 'blue' | 'violet' | 'red' | 'grey'
+
+export interface BoardColumn {
+  id: string
+  name: string
+  /** What being in it means for a task, whatever the name. */
+  kind: TaskStatus
+  /** Left out when it is the usual one of its kind. */
+  color?: ColumnColor
+  /** Names it had, still found in files not updated yet. */
+  was?: string[]
+}
+
+export interface Board {
+  id: string
+  name: string
+  columns: BoardColumn[]
+  was?: string[]
+}
+
+export interface Project extends Folder {
+  /** At least one. */
+  boards: Board[]
+}
 
 export interface Task {
   id: string
   /** Project it belongs to; null when unfiled. */
   projectId: string | null
   title: string
+  /** The kind of the column it is in. */
   status: TaskStatus
+  boardId: string
+  columnId: string
+  columnName: string
   people: string[]
   link: string
   /** Free text, the body of the Markdown file. */
@@ -51,7 +80,7 @@ export interface Task {
   pages: string[]
 }
 
-export type TaskPatch = Partial<Omit<Task, 'id' | 'createdAt' | 'doneAt' | 'lastActivityAt'>>
+export type TaskPatch = Partial<Omit<Task, 'id' | 'createdAt' | 'doneAt' | 'lastActivityAt' | 'columnName'>>
 
 export interface PageMeta {
   id: string
@@ -71,7 +100,7 @@ export type PagePatch = Partial<Pick<Page, 'title' | 'body' | 'projectId'>>
 
 /** Everything the projects hold, as read from disk. */
 export interface Workspace {
-  projects: Folder[]
+  projects: Project[]
   tasks: Task[]
   pages: PageMeta[]
 }
