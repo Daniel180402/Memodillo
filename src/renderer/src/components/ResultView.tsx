@@ -1,21 +1,28 @@
 import { useState } from 'react'
-import type { Folder, ProcessResult, Settings } from '@shared/types'
+import type { Folder, ProcessResult, Settings, Task } from '@shared/types'
 import { useAudioPlayer } from '../audio/useAudioPlayer'
 import { formatDuration } from '../format'
 import { AudioPlayer } from './AudioPlayer'
 import { Markdown } from './Markdown'
 import { Transcript } from './Transcript'
 import { VoiceNames } from './VoiceNames'
+import { TaskLinker } from './workspace/TaskLinker'
 
 interface ResultViewProps {
   result: ProcessResult
   folders: Folder[]
+  tasks: Task[]
+  /** The project that was open, offered as the place to save. */
+  defaultProjectId: string | null
   labels: Settings['speakerLabels']
   onSave: (input: {
     title: string
     folderId: string | null
     summary: string
     voiceNames: Record<string, string>
+    /** Tasks to tie the recording to, and titles of those to create for it. */
+    taskIds: string[]
+    newTasks: string[]
   }) => void
   onCreateFolder: (name: string) => Promise<string>
   onExport: (title: string, summary: string, withTranscript: boolean) => void
@@ -28,6 +35,8 @@ interface ResultViewProps {
 export function ResultView({
   result,
   folders,
+  tasks,
+  defaultProjectId,
   labels,
   onSave,
   onCreateFolder,
@@ -37,7 +46,9 @@ export function ResultView({
   audioUrl
 }: ResultViewProps): React.JSX.Element {
   const [title, setTitle] = useState(result.title)
-  const [folderId, setFolderId] = useState<string | null>(null)
+  const [folderId, setFolderId] = useState<string | null>(defaultProjectId)
+  const [taskIds, setTaskIds] = useState<string[]>([])
+  const [newTasks, setNewTasks] = useState<string[]>([])
   const [creatingFolder, setCreatingFolder] = useState(false)
   const [folderName, setFolderName] = useState('')
   const [summary, setSummary] = useState(result.summary)
@@ -62,7 +73,7 @@ export function ResultView({
     <>
       <h1>Riassunto pronto</h1>
       <p className="subtitle">
-        Dai un nome al riassunto, scegli la cartella in cui archiviarlo e salva.
+        Dai un nome al riassunto, scegli il progetto, collegalo ai task e salva.
       </p>
 
       <div className="card">
@@ -78,13 +89,13 @@ export function ResultView({
         </label>
 
         <label className="field" style={{ marginBottom: creatingFolder ? 10 : 0 }}>
-          <span>Cartella</span>
+          <span>Progetto</span>
           <div className="row">
             <select
               value={folderId ?? ''}
               onChange={(event) => setFolderId(event.target.value || null)}
             >
-              <option value="">Senza cartella</option>
+              <option value="">Senza progetto</option>
               {folders.map((folder) => (
                 <option key={folder.id} value={folder.id}>
                   {folder.name}
@@ -96,7 +107,7 @@ export function ResultView({
               className="btn"
               onClick={() => setCreatingFolder((value) => !value)}
             >
-              Nuova
+              Nuovo
             </button>
           </div>
         </label>
@@ -107,7 +118,7 @@ export function ResultView({
             <input
               type="text"
               autoFocus
-              placeholder="Nome della nuova cartella"
+              placeholder="Nome del nuovo progetto"
               value={folderName}
               onChange={(event) => setFolderName(event.target.value)}
               onKeyDown={(event) => {
@@ -127,6 +138,20 @@ export function ResultView({
           <span>Whisper {result.models.whisper}</span>
           <span>{result.models.provider ?? 'Ollama'} · {result.models.ollama}</span>
         </div>
+      </div>
+
+      <div className="card">
+        <h2>Collega ai task</h2>
+        <TaskLinker
+          tasks={tasks}
+          linked={taskIds}
+          pending={newTasks}
+          projectId={folderId}
+          onLink={(id) => setTaskIds((previous) => [...previous, id])}
+          onUnlink={(id) => setTaskIds((previous) => previous.filter((other) => other !== id))}
+          onCreate={(name) => setNewTasks((previous) => (previous.includes(name) ? previous : [...previous, name]))}
+          onDropPending={(name) => setNewTasks((previous) => previous.filter((other) => other !== name))}
+        />
       </div>
 
         {result.userNotes?.trim() ? (
@@ -207,10 +232,10 @@ export function ResultView({
         <button
           type="button"
           className="btn btn--primary btn--lg"
-          onClick={() => onSave({ title, folderId, summary, voiceNames })}
+          onClick={() => onSave({ title, folderId, summary, voiceNames, taskIds, newTasks })}
           disabled={saving}
         >
-          {saving ? 'Salvataggio…' : 'Salva nella libreria'}
+          {saving ? 'Salvataggio…' : 'Salva nel progetto'}
         </button>
         <button type="button" className="btn" onClick={() => onExport(title, summary, false)}>
           Esporta .md

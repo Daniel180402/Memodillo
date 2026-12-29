@@ -1,121 +1,18 @@
-import { useMemo, useState } from 'react'
-import type { Folder, Library, Note, NoteMeta, Settings } from '@shared/types'
+import { useState } from 'react'
+import type { Folder, Note, Settings } from '@shared/types'
 import { useAudioPlayer } from '../audio/useAudioPlayer'
 import { formatDate, formatDuration } from '../format'
 import { AudioPlayer } from './AudioPlayer'
 import { Markdown } from './Markdown'
 import { Transcript } from './Transcript'
 import { VoiceNames } from './VoiceNames'
-import { ALL_NOTES, UNFILED } from './Sidebar'
-
-interface NotesListProps {
-  library: Library
-  selection: string
-  onOpen: (id: string) => void
-  onNewRecording: () => void
-}
-
-function headingFor(library: Library, selection: string): string {
-  if (selection === ALL_NOTES) return 'Tutti i riassunti'
-  if (selection === UNFILED) return 'Senza cartella'
-  return library.folders.find((folder) => folder.id === selection)?.name ?? 'Cartella'
-}
-
-export function NotesList({
-  library,
-  selection,
-  onOpen,
-  onNewRecording
-}: NotesListProps): React.JSX.Element {
-  const [query, setQuery] = useState('')
-
-  const notes = useMemo(() => {
-    const inScope = library.notes.filter((note) => {
-      if (selection === ALL_NOTES) return true
-      if (selection === UNFILED) return note.folderId === null
-      return note.folderId === selection
-    })
-    const needle = query.trim().toLowerCase()
-    if (!needle) return inScope
-    return inScope.filter(
-      (note) =>
-        note.title.toLowerCase().includes(needle) ||
-        note.excerpt.toLowerCase().includes(needle)
-    )
-  }, [library.notes, selection, query])
-
-  return (
-    <>
-      <div className="row row--between" style={{ alignItems: 'flex-start' }}>
-        <div>
-          <h1>{headingFor(library, selection)}</h1>
-          <p className="subtitle" style={{ marginBottom: 18 }}>
-            {notes.length === 1 ? '1 riassunto' : `${notes.length} riassunti`}
-          </p>
-        </div>
-      </div>
-
-      <div style={{ marginBottom: 18 }}>
-        <input
-          type="search"
-          placeholder="Cerca per titolo o contenuto"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </div>
-
-      {notes.length === 0 ? (
-        <div className="empty">
-          <div className="empty__title">
-            {query ? 'Nessun risultato' : 'Ancora nessun riassunto qui'}
-          </div>
-          <p>
-            {query
-              ? 'Prova con altre parole.'
-              : 'Avvia una registrazione: al termine il riassunto finirà in questa libreria.'}
-          </p>
-          {!query && (
-            <button
-              type="button"
-              className="btn btn--primary"
-              style={{ marginTop: 12 }}
-              onClick={onNewRecording}
-            >
-              Nuova registrazione
-            </button>
-          )}
-        </div>
-      ) : (
-        notes.map((note: NoteMeta) => (
-          <button
-            key={note.id}
-            type="button"
-            className="note-item"
-            onClick={() => onOpen(note.id)}
-          >
-            <div className="note-item__title">{note.title}</div>
-            <div className="note-item__meta">
-              <span>{formatDate(note.createdAt)}</span>
-              <span>{formatDuration(note.durationMs)}</span>
-              <span>{note.language}</span>
-              {note.folderId && selection === ALL_NOTES && (
-                <span>
-                  {library.folders.find((folder) => folder.id === note.folderId)?.name ?? ''}
-                </span>
-              )}
-            </div>
-            <div className="note-item__excerpt">{note.excerpt}</div>
-          </button>
-        ))
-      )}
-    </>
-  )
-}
 
 interface NoteDetailProps {
   note: Note
   folders: Folder[]
   labels: Settings['speakerLabels']
+  /** Ties the recording to tasks of the board. */
+  linker: React.ReactNode
   onBack: () => void
   onUpdate: (patch: {
     title?: string
@@ -132,6 +29,7 @@ export function NoteDetail({
   note,
   folders,
   labels,
+  linker,
   onBack,
   onUpdate,
   onDelete,
@@ -149,7 +47,7 @@ export function NoteDetail({
   return (
     <>
       <button type="button" className="btn btn--ghost" onClick={onBack} style={{ marginBottom: 14 }}>
-        ← Torna alla libreria
+        ← Indietro
       </button>
 
       <div className="card">
@@ -165,12 +63,12 @@ export function NoteDetail({
         </label>
 
         <label className="field" style={{ marginBottom: 0 }}>
-          <span>Cartella</span>
+          <span>Progetto</span>
           <select
             value={note.folderId ?? ''}
             onChange={(event) => onUpdate({ folderId: event.target.value || null })}
           >
-            <option value="">Senza cartella</option>
+            <option value="">Senza progetto</option>
             {folders.map((folder) => (
               <option key={folder.id} value={folder.id}>
                 {folder.name}
@@ -186,6 +84,11 @@ export function NoteDetail({
           <span>Whisper {note.models.whisper}</span>
           <span>{note.models.provider ?? 'Ollama'} · {note.models.ollama}</span>
         </div>
+      </div>
+
+      <div className="card">
+        <h2>Task collegati</h2>
+        {linker}
       </div>
 
         {note.userNotes?.trim() ? (
@@ -291,7 +194,7 @@ export function NoteDetail({
         <span className="spacer" />
         {confirmDelete ? (
           <>
-            <span className="faint">Eliminare definitivamente?</span>
+            <span className="faint">Spostare nel Cestino?</span>
             <button type="button" className="btn btn--danger" onClick={onDelete}>
               Sì, elimina
             </button>

@@ -3,6 +3,7 @@ import type {
   DownloadProgress,
   Library,
   Note,
+  Page,
   ProviderCheck,
   ProviderView,
   ProcessProgress,
@@ -13,11 +14,15 @@ import type {
   MonitorSource,
   LiveStatus,
   Segment,
+  Task,
+  TaskPatch,
+  TaskStatus,
+  Workspace,
   WhisperStatus
 } from '@shared/types'
 import { startCapture, listMicrophones, type CaptureHandle } from './audio/capture'
 import { ALL_NOTES, Sidebar, UNFILED } from './components/Sidebar'
-import { NoteDetail, NotesList } from './components/LibraryView'
+import { NoteDetail } from './components/LibraryView'
 import { ProcessingView } from './components/ProcessingView'
 import { RecordView, RecordingView, type Blocker } from './components/RecordView'
 import { ResultView } from './components/ResultView'
@@ -26,9 +31,13 @@ import {
   type DiarizationStatus,
   type StorageReport
 } from './components/SettingsView'
+import { PageView } from './components/workspace/PageView'
+import { ProjectView, type ProjectTab } from './components/workspace/ProjectView'
+import { TaskDialog, type TaskDraft } from './components/workspace/TaskDialog'
+import { TaskLinker } from './components/workspace/TaskLinker'
 import { timecode } from './format'
 
-type Screen = 'record' | 'recording' | 'processing' | 'result' | 'library' | 'note' | 'settings'
+type Screen = 'record' | 'recording' | 'processing' | 'result' | 'library' | 'note' | 'page' | 'settings'
 
 /** A stopped recording waiting for, or going through, transcription and summary. */
 interface ProcessingJob {
@@ -55,6 +64,11 @@ const PREFERRED_OLLAMA = ['qwen2.5', 'llama3.1', 'llama3.2', 'gemma2', 'mistral'
 export function App(): React.JSX.Element {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [library, setLibrary] = useState<Library>({ folders: [], notes: [] })
+  const [workspace, setWorkspace] = useState<Workspace>({ projects: [], tasks: [], pages: [] })
+  const [tab, setTab] = useState<ProjectTab>('all')
+  const [openPage, setOpenPage] = useState<Page | null>(null)
+  /** The task on show, or the blank one being written. */
+  const [taskDialog, setTaskDialog] = useState<{ task: Task | null; initial: TaskDraft } | null>(null)
   const [whisper, setWhisper] = useState<WhisperStatus | null>(null)
   const [providers, setProviders] = useState<ProviderView[]>([])
   /** Summary service for the next recording; starts as the default, never saved. */
@@ -67,7 +81,7 @@ export function App(): React.JSX.Element {
   const [capability, setCapability] = useState<SystemAudioCapability | null>(null)
   const [microphones, setMicrophones] = useState<MediaDeviceInfo[]>([])
 
-  const [screen, setScreen] = useState<Screen>('record')
+  const [screen, setScreen] = useState<Screen>('library')
   const [selection, setSelection] = useState(ALL_NOTES)
   const [openNote, setOpenNote] = useState<Note | null>(null)
   const [fatal, setFatal] = useState<string | null>(null)
@@ -160,21 +174,37 @@ export function App(): React.JSX.Element {
     systemAudioVerified.current = false
   }, [settings?.systemInputDeviceId])
 
+  /** Reads the projects again: the files are the truth, and other apps may edit them. */
+  const reload = useCallback(async (): Promise<void> => {
+    const [nextLibrary, nextWorkspace] = await Promise.all([
+      window.memodillo.library.load(),
+      window.memodillo.workspace.load()
+    ])
+    setLibrary(nextLibrary)
+    setWorkspace(nextWorkspace)
+  }, [])
+
+  const showError = useCallback((error: unknown): void => {
+    setFatal(error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(error))
+  }, [])
+
+  useEffect(() => {
+    const onFocus = (): void => void reload().catch(showError)
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [reload, showError])
+
   // Initial load.
   useEffect(() => {
     void (async () => {
-      const [loadedSettings, loadedLibrary] = await Promise.all([
-        window.memodillo.settings.get(),
-        window.memodillo.library.load()
-      ])
-      setSettings(loadedSettings)
-      setLibrary(loadedLibrary)
+      setSettings(await window.memodillo.settings.get())
+      await reload().catch(showError)
       // A summary left unfiled last time is restored rather than lost.
       setResults(await window.memodillo.draft.list())
       await refreshEngines()
       setMicrophones(await listMicrophones().catch(() => []))
     })()
-  }, [refreshEngines])
+  }, [refreshEngines, reload, showError])
 
   // Main-process events.
   useEffect(() => {
@@ -491,38 +521,117 @@ export function App(): React.JSX.Element {
   }
 
   const deleteFolder = async (id: string, name: string): Promise<void> => {
-    const notesInside = library.notes.filter((note) => note.folderId === id).length
     const confirmed = await window.memodillo.ui.confirm({
-      title: 'Elimina cartella',
-      message: `Eliminare la cartella "${name}"?`,
+      title: 'Elimina progetto',
+      message: `Eliminare il progetto "${name}"?`,
       detail:
-        notesInside === 0
-          ? 'La cartella è vuota.'
-          : `${notesInside === 1 ? 'Il riassunto contenuto' : `I ${notesInside} riassunti contenuti`} non ${notesInside === 1 ? 'verrà eliminato' : 'verranno eliminati'}: ${notesInside === 1 ? 'tornerà' : 'torneranno'} in "Senza cartella".`,
-      confirmLabel: 'Elimina cartella'
+        'Task, appunti e registrazioni non vengono eliminati: passano in "Senza progetto". Altri file messi a mano nella cartella finiscono nel Cestino.',
+      confirmLabel: 'Elimina progetto'
     })
     if (!confirmed) return
-    setLibrary(await window.memodillo.library.deleteFolder(id))
+    try {
+      await window.memodillo.library.deleteFolder(id)
+    } catch (error) {
+      showError(error)
+    }
+    await reload()
     // Showing a folder that no longer exists would leave an empty list.
     setSelection((current) => (current === id ? ALL_NOTES : current))
   }
 
   const createFolder = async (name: string): Promise<string> => {
-    const { library: next, folderId } = await window.memodillo.library.createFolder(name)
-    setLibrary(next)
+    const { folderId } = await window.memodillo.library.createFolder(name)
+    await reload()
     return folderId
   }
+
+  const changeTask = async (id: string, changes: TaskPatch): Promise<void> => {
+    try {
+      const saved = await window.memodillo.tasks.update(id, changes)
+      setWorkspace((previous) => ({
+        ...previous,
+        tasks: previous.tasks.map((task) => (task.id === id ? saved : task))
+      }))
+    } catch (error) {
+      showError(error)
+      await reload()
+    }
+  }
+
+  const addTask = async (fields: Partial<Task> & { title: string }): Promise<void> => {
+    try {
+      const saved = await window.memodillo.tasks.create(fields)
+      setWorkspace((previous) => ({ ...previous, tasks: [...previous.tasks, saved] }))
+    } catch (error) {
+      showError(error)
+    }
+  }
+
+  /** Where new things go: the project on show, if it is one. */
+  const currentProject = selection === ALL_NOTES || selection === UNFILED ? null : selection
+
+  const editTask = (task: Task): void => setTaskDialog({ task, initial: task })
+  const newTask = (status: TaskStatus): void =>
+    setTaskDialog({
+      task: null,
+      initial: { title: '', projectId: currentProject, status, people: [], link: '', note: '', recordings: [], pages: [] }
+    })
+
+  const openPageById = async (id: string): Promise<void> => {
+    const page = await window.memodillo.pages.get(id)
+    if (page) {
+      setOpenPage(page)
+      setScreen('page')
+    } else {
+      await reload()
+    }
+  }
+
+  const createPage = async (): Promise<void> => {
+    try {
+      const page = await window.memodillo.pages.create({ title: 'Senza titolo', projectId: currentProject })
+      await reload()
+      setOpenPage(page)
+      setScreen('page')
+    } catch (error) {
+      showError(error)
+    }
+  }
+
+  const pageSaved = useCallback((page: Page): void => {
+    setOpenPage((previous) => (previous?.id === page.id ? page : previous))
+    const { body: _body, ...meta } = page
+    setWorkspace((previous) => ({
+      ...previous,
+      pages: previous.pages.map((item) => (item.id === page.id ? meta : item))
+    }))
+  }, [])
+
+  /** Links between tasks and a recording or page, read from and written on the task. */
+  const linkerFor = (field: 'recordings' | 'pages', id: string, projectId: string | null) => ({
+    onLink: (taskId: string): void => {
+      const task = workspace.tasks.find((candidate) => candidate.id === taskId)
+      if (task) void changeTask(taskId, { [field]: [...task[field], id] })
+    },
+    onUnlink: (taskId: string): void => {
+      const task = workspace.tasks.find((candidate) => candidate.id === taskId)
+      if (task) void changeTask(taskId, { [field]: task[field].filter((other) => other !== id) })
+    },
+    onCreate: (title: string): void => void addTask({ title, projectId, [field]: [id] })
+  })
 
   const handleSave = async (input: {
     title: string
     folderId: string | null
     summary: string
     voiceNames: Record<string, string>
+    taskIds: string[]
+    newTasks: string[]
   }): Promise<void> => {
     if (!result) return
     setSaving(true)
     try {
-      const { library: next, note } = await window.memodillo.notes.save({
+      const { note } = await window.memodillo.notes.save({
         sessionId: result.sessionId,
         title: input.title,
         folderId: input.folderId,
@@ -535,8 +644,16 @@ export function App(): React.JSX.Element {
         userNotes: result.userNotes,
         template: result.template
       })
-      setLibrary(next)
+      // Safe on disk from here on: a link that fails must not offer to save it twice.
       setResults((previous) => previous.filter((item) => item.sessionId !== result.sessionId))
+      for (const id of input.taskIds) {
+        const task = workspace.tasks.find((candidate) => candidate.id === id)
+        if (task) await changeTask(id, { recordings: [...task.recordings, note.id] })
+      }
+      for (const title of input.newTasks) {
+        await addTask({ title, projectId: input.folderId, recordings: [note.id] })
+      }
+      await reload()
       setOpenNote(note)
       setSelection(input.folderId ?? UNFILED)
       setScreen('note')
@@ -600,6 +717,7 @@ export function App(): React.JSX.Element {
     <div className="app">
       <Sidebar
         library={library}
+        workspace={workspace}
         selection={selection}
         whisper={whisper}
         summary={
@@ -620,20 +738,21 @@ export function App(): React.JSX.Element {
         onSelect={(next) => {
           setSelection(next)
           setOpenNote(null)
+          setOpenPage(null)
           setScreen('library')
         }}
         onNewRecording={() => setScreen('record')}
         onOpenSettings={() => setScreen('settings')}
-        onCreateFolder={(name) => void createFolder(name)}
+        onCreateFolder={(name) => void createFolder(name).then(setSelection, showError)}
         onRenameFolder={(id, name) => {
-          void window.memodillo.library.renameFolder(id, name).then(setLibrary)
+          void window.memodillo.library.renameFolder(id, name).catch(showError).then(reload)
         }}
         onDeleteFolder={(id, name) => void deleteFolder(id, name)}
       />
 
       <div className="main">
         <div className="main__drag" />
-        <div className={`main__body${view === 'note' || view === 'result' ? ' main__body--wide' : ''}`}>
+        <div className={`main__body${view === 'library' ? ' main__body--full' : view === 'note' || view === 'result' ? ' main__body--wide' : ''}`}>
           {fatal && (
             <div className="banner banner--error">
               <div className="banner__body">
@@ -743,6 +862,8 @@ export function App(): React.JSX.Element {
               key={result.sessionId}
               result={result}
               folders={library.folders}
+              tasks={workspace.tasks}
+              defaultProjectId={currentProject}
               labels={settings.speakerLabels}
               saving={saving}
               audioUrl={
@@ -774,11 +895,54 @@ export function App(): React.JSX.Element {
           )}
 
           {view === 'library' && (
-            <NotesList
+            <ProjectView
               library={library}
+              workspace={workspace}
               selection={selection}
-              onOpen={(id) => void openNoteById(id)}
+              tab={tab}
+              onTab={setTab}
+              onOpenTask={editTask}
+              onOpenPage={(id) => void openPageById(id)}
+              onOpenRecording={(id) => void openNoteById(id)}
+              onMoveTask={(id, status) => void changeTask(id, { status })}
+              onNewTask={newTask}
+              onNewPage={() => void createPage()}
               onNewRecording={() => setScreen('record')}
+              onImported={() => {
+                void reload()
+                void window.memodillo.settings.get().then(setSettings).then(refreshEngines)
+              }}
+            />
+          )}
+
+          {view === 'page' && openPage && (
+            <PageView
+              key={openPage.id}
+              page={openPage}
+              projects={workspace.projects}
+              tasks={workspace.tasks}
+              onSaved={pageSaved}
+              onError={showError}
+              onBack={() => setScreen('library')}
+              onDelete={() => {
+                void window.memodillo.ui
+                  .confirm({
+                    title: 'Elimina pagina',
+                    message: `Spostare "${openPage.title}" nel Cestino?`,
+                    confirmLabel: 'Sposta nel Cestino'
+                  })
+                  .then(async (confirmed) => {
+                    if (!confirmed) return
+                    await window.memodillo.pages.remove(openPage.id)
+                    setScreen('library')
+                    setOpenPage(null)
+                    await reload()
+                  })
+                  .catch(showError)
+              }}
+              {...linkerFor('pages', openPage.id, openPage.projectId)}
+              onCreateTask={linkerFor('pages', openPage.id, openPage.projectId).onCreate}
+              onOpenTask={editTask}
             />
           )}
 
@@ -787,6 +951,15 @@ export function App(): React.JSX.Element {
               note={openNote}
               folders={library.folders}
               labels={settings.speakerLabels}
+              linker={
+                <TaskLinker
+                  tasks={workspace.tasks}
+                  linked={workspace.tasks.filter((task) => task.recordings.includes(openNote.id)).map((task) => task.id)}
+                  projectId={openNote.folderId}
+                  onOpen={editTask}
+                  {...linkerFor('recordings', openNote.id, openNote.folderId)}
+                />
+              }
               onBack={() => {
                 setOpenNote(null)
                 setScreen('library')
@@ -880,11 +1053,57 @@ export function App(): React.JSX.Element {
               onOpenMicSettings={() => void window.memodillo.system.openMicrophoneSettings()}
               onOpenLog={() => void window.memodillo.system.openLog()}
               onRestart={() => void window.memodillo.system.restart()}
-              onBack={() => setScreen('record')}
+              onBack={() => setScreen('library')}
+              onImported={() => {
+                void reload()
+                void window.memodillo.settings.get().then(setSettings).then(refreshEngines)
+              }}
             />
           )}
         </div>
       </div>
+
+      {taskDialog && (
+        <TaskDialog
+          key={taskDialog.task?.id ?? 'new'}
+          task={taskDialog.task}
+          initial={taskDialog.initial}
+          projects={workspace.projects}
+          recordings={library.notes}
+          pages={workspace.pages}
+          onSave={async (draft) => {
+            if (taskDialog.task) await changeTask(taskDialog.task.id, draft)
+            else await addTask(draft)
+            setTaskDialog(null)
+          }}
+          onDelete={() => {
+            const { task } = taskDialog
+            if (!task) return
+            void window.memodillo.ui
+              .confirm({
+                title: 'Elimina task',
+                message: `Spostare "${task.title}" nel Cestino?`,
+                confirmLabel: 'Sposta nel Cestino'
+              })
+              .then(async (confirmed) => {
+                if (!confirmed) return
+                await window.memodillo.tasks.remove(task.id)
+                setTaskDialog(null)
+                await reload()
+              })
+              .catch(showError)
+          }}
+          onOpenRecording={(id) => {
+            setTaskDialog(null)
+            void openNoteById(id)
+          }}
+          onOpenPage={(id) => {
+            setTaskDialog(null)
+            void openPageById(id)
+          }}
+          onClose={() => setTaskDialog(null)}
+        />
+      )}
     </div>
   )
 }

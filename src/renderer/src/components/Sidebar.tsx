@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import type { Library, WhisperStatus } from '@shared/types'
-import logo from '../assets/logo.png'
+import type { Library, WhisperStatus, Workspace } from '@shared/types'
+import { Logo } from './workspace/Logo'
 
 export const ALL_NOTES = 'all'
 export const UNFILED = 'unfiled'
 
 interface SidebarProps {
   library: Library
+  workspace: Workspace
   selection: string
   onSelect: (selection: string) => void
   onNewRecording: () => void
@@ -39,6 +40,7 @@ function clock(ms: number): string {
 
 export function Sidebar({
   library,
+  workspace,
   selection,
   onSelect,
   onNewRecording,
@@ -58,8 +60,13 @@ export function Sidebar({
   const [newFolder, setNewFolder] = useState<string | null>(null)
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
 
-  const countIn = (folderId: string | null): number =>
-    library.notes.filter((note) => note.folderId === folderId).length
+  /** What is still alive in a project: closed tasks do not count. */
+  const countIn = (projectId: string | null): number =>
+    library.notes.filter((note) => note.folderId === projectId).length +
+    workspace.pages.filter((page) => page.projectId === projectId).length +
+    workspace.tasks.filter((task) => task.projectId === projectId && task.status !== 'done').length
+  const total =
+    library.notes.length + workspace.pages.length + workspace.tasks.filter((task) => task.status !== 'done').length
 
   const submitFolder = (): void => {
     const name = (newFolder ?? '').trim()
@@ -73,7 +80,7 @@ export function Sidebar({
     <aside className="sidebar">
       <div className="sidebar__drag" />
       <div className="sidebar__brand">
-        <img className="sidebar__logo" src={logo} alt="" />
+        <Logo />
         <div className="sidebar__title">Memodillo</div>
       </div>
 
@@ -121,32 +128,32 @@ export function Sidebar({
         )}
       </div>
 
-      <div className="sidebar__scroll">
-        <div className="sidebar__section">Libreria</div>
-        <button
+      <div className="sidebar__scroll pt-3">
+                <button
           type="button"
-          className={`folder${selection === ALL_NOTES ? ' folder--active' : ''}`}
+          className={`folder px-2.5 py-1.5${selection === ALL_NOTES ? ' folder--active' : ''}`}
           onClick={() => onSelect(ALL_NOTES)}
         >
-          <span className="folder__name">Tutti i riassunti</span>
-          <span className="folder__count">{library.notes.length}</span>
+          <span className="folder__name">Tutti i progetti</span>
+          <span className="folder__count">{total}</span>
         </button>
         <button
           type="button"
-          className={`folder${selection === UNFILED ? ' folder--active' : ''}`}
+          className={`folder px-2.5 py-1.5${selection === UNFILED ? ' folder--active' : ''}`}
           onClick={() => onSelect(UNFILED)}
         >
-          <span className="folder__name">Senza cartella</span>
+          <span className="folder__name">Senza progetto</span>
           <span className="folder__count">{countIn(null)}</span>
         </button>
 
         <div className="sidebar__section">
-          <span>Cartelle</span>
+          <span>Progetti</span>
           <button
             type="button"
             className="btn btn--ghost"
             style={{ padding: '0 4px', fontSize: 16, lineHeight: 1 }}
-            title="Nuova cartella"
+            title="Nuovo progetto"
+            aria-label="Nuovo progetto"
             onClick={() => setNewFolder('')}
           >
             +
@@ -160,7 +167,7 @@ export function Sidebar({
               type="text"
               autoFocus
               value={newFolder}
-              placeholder="Nome cartella"
+              placeholder="Nome del progetto"
               onChange={(event) => setNewFolder(event.target.value)}
               onBlur={submitFolder}
               onKeyDown={(event) => {
@@ -173,7 +180,7 @@ export function Sidebar({
 
         {library.folders.length === 0 && newFolder === null && (
           <p className="faint" style={{ padding: '4px 10px' }}>
-            Nessuna cartella. Creane una per categorizzare i riassunti.
+            Nessun progetto. Creane uno: terrà insieme task, appunti e registrazioni.
           </p>
         )}
 

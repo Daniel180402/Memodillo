@@ -1,3 +1,4 @@
+import { ImportCard } from './workspace/ImportCard'
 import { useEffect, useState } from 'react'
 import type {
   DownloadProgress,
@@ -59,6 +60,7 @@ interface SettingsViewProps {
   onOpenLog: () => void
   onRestart: () => void
   onBack: () => void
+  onImported: () => void
 }
 
 export function SettingsView({
@@ -86,7 +88,8 @@ export function SettingsView({
   onOpenMicSettings,
   onOpenLog,
   onRestart,
-  onBack
+  onBack,
+  onImported
 }: SettingsViewProps): React.JSX.Element {
   return (
     <>
@@ -345,6 +348,8 @@ export function SettingsView({
       )}
 
       <NotesLocation settings={settings} onPatch={onPatch} />
+
+      <ImportCard onImported={onImported} />
 
       <div className="card">
         <div className="card__head">
@@ -742,14 +747,14 @@ function NotesLocation({
         result.failed.length > 0
           ? {
               ok: false,
-              text: `Spostate ${result.moved} note; non sono riuscito a spostare: ${result.failed.join(', ')}. Dettagli nel log.`
+              text: `Rinominate ${result.moved} registrazioni; non sono riuscito con: ${result.failed.join(', ')}. Dettagli nel log.`
             }
           : {
               ok: true,
               text:
                 result.moved > 0
-                  ? `Fatto: ${result.moved} note spostate e rinominate.`
-                  : 'Le note sono già tutte al loro posto.'
+                  ? `Fatto: ${result.moved} registrazioni rinominate.`
+                  : 'I nomi sono già tutti a posto.'
             }
       )
     } catch (error) {
@@ -761,10 +766,11 @@ function NotesLocation({
 
   return (
     <div className="card">
-      <h2>Dove salvare le note</h2>
+      <h2>Dove salvare i progetti</h2>
       <p className="faint" style={{ marginTop: 0 }}>
-        Ogni nota è una cartella con il riassunto (<code>summary.md</code>), la trascrizione (
-        <code>transcript.json</code>) e, se la conservi, la registrazione.
+        Ogni progetto è una cartella con dentro <code>Appunti</code>, <code>Task</code> e{' '}
+        <code>Registrazioni</code>: file Markdown normali, che puoi aprire anche con Obsidian.
+        Scegliendo un'altra cartella vedrai i progetti che contiene; quelli di adesso restano dove sono.
       </p>
 
       <label className="field">
@@ -787,7 +793,7 @@ function NotesLocation({
       </div>
 
       <label className="field">
-        <span>Nome della cartella di ogni nota</span>
+        <span>Nome della cartella di ogni registrazione</span>
         <select
           value={settings.noteNaming}
           onChange={(event) => onPatch({ noteNaming: event.target.value as Settings['noteNaming'] })}
@@ -797,16 +803,16 @@ function NotesLocation({
         </select>
       </label>
       <p className="faint" style={{ marginTop: 6 }}>
-        Se due note hanno lo stesso titolo, alla seconda viene aggiunto un numero. Quando rinomini
-        una nota, la sua cartella viene rinominata di conseguenza.
+        Se due registrazioni hanno lo stesso titolo, alla seconda viene aggiunto un numero. Quando ne
+        rinomini una, la sua cartella viene rinominata di conseguenza.
       </p>
 
       <p className="faint" style={{ marginBottom: 10 }}>
-        Cartella e nome valgono per le nuove note. Per applicarli anche a quelle già salvate:
+        Il nome vale per le nuove registrazioni. Per applicarlo anche a quelle già salvate:
       </p>
       <div className="row row--wrap">
         <button type="button" className="btn" onClick={() => void reorganize()} disabled={moving}>
-          {moving ? 'Spostamento…' : 'Sposta e rinomina le note esistenti'}
+          {moving ? 'Rinomina in corso…' : 'Rinomina le registrazioni esistenti'}
         </button>
         {message && (
           <span className="pill">
