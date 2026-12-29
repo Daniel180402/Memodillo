@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { check, section, takeFailures } from './harness.mjs'
-import { frontmatter, importers, taskRules, vaults } from './.build/modules.mjs'
+import { frontmatter, importers, taskRules, trails, vaults } from './.build/modules.mjs'
 
 const { parseDocument, formatDocument } = frontmatter
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -51,6 +51,23 @@ export async function run() {
         'Ciao Paolo, ti scrivo per il deploy: hai novità?'
     )
     check('otherwise it quotes the title', taskRules.reminderText({ title: 'Deploy', people: [] }).includes('«Deploy»'))
+  }
+
+  section('trail: back and forward')
+  {
+    const same = (a, b) => a === b
+    const rules = (gone = []) => ({ same, exists: (place) => !gone.includes(place) })
+    let trail = { back: [], forward: [] }
+    check('nowhere to go at first', trails.step(trail, 'back', 'list', rules()).place === null)
+    for (const place of ['list', 'note', 'page']) trail = trails.visit(trail, place, same)
+    const back = trails.step(trail, 'back', 'settings', rules())
+    check('back leads where one came from', back.place === 'page')
+    check('forward undoes it', trails.step(back.trail, 'forward', 'page', rules()).place === 'settings')
+    check('skips what was deleted', trails.step(trail, 'back', 'settings', rules(['page', 'note'])).place === 'list')
+    const removed = trails.step(trail, 'back', 'page', { ...rules(), keep: false })
+    check('a deleted place is not reachable again', removed.place === 'note' && removed.trail.forward.length === 0)
+    check('going somewhere new drops forward', trails.visit(back.trail, 'page', same).forward.length === 0)
+    check('the same place twice is one step', trails.visit(trails.visit(trail, 'x', same), 'x', same).back.length === 4)
   }
 
   section('vault: projects')

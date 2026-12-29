@@ -1,4 +1,4 @@
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Folder, Page, Task } from '@shared/types'
 import { formatDate } from '../../format'
@@ -15,7 +15,7 @@ export function PageView({
   tasks,
   onSaved,
   onError,
-  onBack,
+  back,
   onDelete,
   onLink,
   onUnlink,
@@ -27,7 +27,7 @@ export function PageView({
   tasks: Task[]
   onSaved: (page: Page) => void
   onError: (message: string) => void
-  onBack: () => void
+  back: React.ReactNode
   onDelete: () => void
   onLink: (taskId: string) => void
   onUnlink: (taskId: string) => void
@@ -101,9 +101,7 @@ export function PageView({
   return (
     <article className="mx-auto w-full max-w-[760px]">
       <div className="mb-4 flex items-center gap-2">
-        <button type="button" className="btn btn--ghost inline-flex items-center gap-1.5" onClick={onBack}>
-          <ArrowLeft size={15} /> Indietro
-        </button>
+        {back}
         <span className="spacer" />
         <span className="faint" role="status">
           {saved ? `Salvata · ${formatDate(page.updatedAt)}` : 'Salvataggio…'}

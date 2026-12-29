@@ -59,7 +59,6 @@ interface SettingsViewProps {
   onOpenMicSettings: () => void
   onOpenLog: () => void
   onRestart: () => void
-  onBack: () => void
   onImported: () => void
 }
 
@@ -88,14 +87,10 @@ export function SettingsView({
   onOpenMicSettings,
   onOpenLog,
   onRestart,
-  onBack,
   onImported
 }: SettingsViewProps): React.JSX.Element {
   return (
     <>
-      <button type="button" className="btn btn--ghost" onClick={onBack} style={{ marginBottom: 14 }}>
-        ← Indietro
-      </button>
       <div className="row row--between">
         <h1>Impostazioni</h1>
         <button type="button" className="btn" onClick={onRefresh}>

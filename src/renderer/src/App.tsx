@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type {
   DownloadProgress,
   Library,
@@ -32,10 +32,21 @@ import {
   type StorageReport
 } from './components/SettingsView'
 import { PageView } from './components/workspace/PageView'
-import { ProjectView, type ProjectTab } from './components/workspace/ProjectView'
+import { ProjectView, type Filters, type ProjectTab } from './components/workspace/ProjectView'
 import { TaskDialog, type TaskDraft } from './components/workspace/TaskDialog'
 import { TaskLinker } from './components/workspace/TaskLinker'
+import { BackButton } from './components/workspace/ui'
+import { step, visit, type Trail } from '@shared/trail'
 import { timecode } from './format'
+
+/** Screens with a fixed name; the others are called after what they show. */
+const SCREEN_NAMES = {
+  record: 'Nuova registrazione',
+  recording: 'Registrazione in corso',
+  processing: 'Elaborazione',
+  result: 'Riassunto pronto',
+  settings: 'Impostazioni'
+}
 
 type Screen = 'record' | 'recording' | 'processing' | 'result' | 'library' | 'note' | 'page' | 'settings'
 
@@ -58,6 +69,19 @@ interface PullProgress {
   done: boolean
 }
 
+/** A screen as it was left, to come back to. */
+interface Place {
+  screen: Screen
+  selection: string
+  tab: ProjectTab
+  /** The recording or page on show, on those two screens. */
+  itemId: string | null
+  scroll: number
+}
+
+const samePlace = (a: Place, b: Place): boolean =>
+  a.screen === b.screen && a.itemId === b.itemId && (a.screen !== 'library' || a.selection === b.selection)
+
 /** Preference order when auto-picking a summariser the user already has. */
 const PREFERRED_OLLAMA = ['qwen2.5', 'llama3.1', 'llama3.2', 'gemma2', 'mistral']
 
@@ -66,6 +90,11 @@ export function App(): React.JSX.Element {
   const [library, setLibrary] = useState<Library>({ folders: [], notes: [] })
   const [workspace, setWorkspace] = useState<Workspace>({ projects: [], tasks: [], pages: [] })
   const [tab, setTab] = useState<ProjectTab>('all')
+  const [filters, setFilters] = useState<Filters>({ query: '', person: null })
+  const [trail, setTrail] = useState<Trail<Place>>({ back: [], forward: [] })
+  const main = useRef<HTMLDivElement>(null)
+  /** Where the next screen should be scrolled to: the top, unless coming back. */
+  const nextScroll = useRef(0)
   const [openPage, setOpenPage] = useState<Page | null>(null)
   /** The task on show, or the blank one being written. */
   const [taskDialog, setTaskDialog] = useState<{ task: Task | null; initial: TaskDraft } | null>(null)
@@ -194,6 +223,53 @@ export function App(): React.JSX.Element {
     return () => window.removeEventListener('focus', onFocus)
   }, [reload, showError])
 
+  /** The screen on show, as of the last render. */
+  const position = useRef<Place | null>(null)
+  const travelRef = useRef<(direction: 'back' | 'forward') => void>(() => undefined)
+
+  /** Moves to another screen, remembering this one. */
+  const go = useCallback((change: () => void): void => {
+    const from = position.current
+    if (from) {
+      const left = { ...from, scroll: main.current?.scrollTop ?? 0 }
+      setTrail((previous) => visit(previous, left, samePlace))
+    }
+    nextScroll.current = 0
+    change()
+  }, [])
+
+  // Alt+arrow (with Command on a Mac) and the side buttons of a mouse.
+  const dialogOpen = taskDialog !== null
+  useEffect(() => {
+    if (dialogOpen) return undefined
+    const mac = /Mac/.test(navigator.platform)
+    const onKey = (event: KeyboardEvent): void => {
+      if (!event.altKey || event.metaKey !== mac || event.ctrlKey || event.shiftKey) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      event.preventDefault()
+      event.stopPropagation()
+      travelRef.current(event.key === 'ArrowLeft' ? 'back' : 'forward')
+    }
+    const onMouse = (event: MouseEvent): void => {
+      if (event.button !== 3 && event.button !== 4) return
+      event.preventDefault()
+      travelRef.current(event.button === 3 ? 'back' : 'forward')
+    }
+    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('mouseup', onMouse)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('mouseup', onMouse)
+    }
+  }, [dialogOpen])
+
+  // A new screen starts from its top; one returned to, from where it was left.
+  const shown = [screen, selection, openNote?.id, openPage?.id, screen === 'result' && result?.sessionId].join('|')
+  useLayoutEffect(() => {
+    if (main.current) main.current.scrollTop = nextScroll.current
+    nextScroll.current = 0
+  }, [shown])
+
   // Initial load.
   useEffect(() => {
     void (async () => {
@@ -310,13 +386,13 @@ export function App(): React.JSX.Element {
             : platform === 'linux'
               ? 'Installa whisper.cpp dal gestore di pacchetti (deve fornire whisper-cli) oppure indicane il percorso nelle impostazioni.'
               : 'Indica il percorso di whisper-cli.exe nelle impostazioni.',
-        action: { label: 'Impostazioni', run: () => setScreen('settings') }
+        action: { label: 'Impostazioni', run: () => go(() => setScreen('settings')) }
       })
     } else if (whisper && installed.length === 0) {
       found.push({
         title: 'Nessun modello di trascrizione',
         text: 'Scarica almeno un modello whisper (Small è il compromesso consigliato per l\'italiano).',
-        action: { label: 'Scarica', run: () => setScreen('settings') }
+        action: { label: 'Scarica', run: () => go(() => setScreen('settings')) }
       })
     }
 
@@ -333,7 +409,7 @@ export function App(): React.JSX.Element {
                   .then(() => refreshEngines())
               }
             }
-          : { label: 'Impostazioni', run: () => setScreen('settings') }
+          : { label: 'Impostazioni', run: () => go(() => setScreen('settings')) }
       })
     }
 
@@ -580,8 +656,10 @@ export function App(): React.JSX.Element {
   const openPageById = async (id: string): Promise<void> => {
     const page = await window.memodillo.pages.get(id)
     if (page) {
-      setOpenPage(page)
-      setScreen('page')
+      go(() => {
+        setOpenPage(page)
+        setScreen('page')
+      })
     } else {
       await reload()
     }
@@ -591,8 +669,10 @@ export function App(): React.JSX.Element {
     try {
       const page = await window.memodillo.pages.create({ title: 'Senza titolo', projectId: currentProject })
       await reload()
-      setOpenPage(page)
-      setScreen('page')
+      go(() => {
+        setOpenPage(page)
+        setScreen('page')
+      })
     } catch (error) {
       showError(error)
     }
@@ -684,8 +764,10 @@ export function App(): React.JSX.Element {
   const openNoteById = async (id: string): Promise<void> => {
     const note = await window.memodillo.notes.get(id)
     if (note) {
-      setOpenNote(note)
-      setScreen('note')
+      go(() => {
+        setOpenNote(note)
+        setScreen('note')
+      })
     }
   }
 
@@ -709,6 +791,76 @@ export function App(): React.JSX.Element {
     if (screen === 'result' && !result) return 'record'
     return screen
   })()
+
+  const here: Place = {
+    screen: view,
+    selection,
+    tab,
+    itemId: view === 'note' ? (openNote?.id ?? null) : view === 'page' ? (openPage?.id ?? null) : null,
+    scroll: 0
+  }
+  position.current = here
+
+  const exists = (place: Place): boolean => {
+    if (place.screen === 'note') return library.notes.some((note) => note.id === place.itemId)
+    if (place.screen === 'page') return workspace.pages.some((page) => page.id === place.itemId)
+    if (place.screen === 'result') return result !== null
+    if (place.screen === 'processing') return queue.length > 0
+    if (place.screen === 'recording') return recording
+    if (place.screen === 'record') return !recording
+    return place.screen === 'settings' || isProject(place.selection)
+  }
+  const isProject = (id: string): boolean =>
+    id === ALL_NOTES || id === UNFILED || workspace.projects.some((project) => project.id === id)
+
+  const nameOf = (place: Place): string => {
+    if (place.screen === 'note') return library.notes.find((note) => note.id === place.itemId)?.title ?? ''
+    if (place.screen === 'page') return workspace.pages.find((page) => page.id === place.itemId)?.title ?? ''
+    if (place.screen === 'library') {
+      if (place.selection === ALL_NOTES) return 'Tutti i progetti'
+      return workspace.projects.find((project) => project.id === place.selection)?.name ?? 'Senza progetto'
+    }
+    return SCREEN_NAMES[place.screen]
+  }
+
+  const home: Place = { screen: 'library', selection: ALL_NOTES, tab, itemId: null, scroll: 0 }
+  /** Every screen but the lists always has a way out, even with nothing behind. */
+  const destination = (direction: 'back' | 'forward', keep = true): { trail: Trail<Place>; place: Place | null } => {
+    const from = { ...here, scroll: main.current?.scrollTop ?? 0 }
+    const next = step(trail, direction, from, { same: samePlace, exists, keep })
+    return next.place || direction === 'forward' || view === 'library' ? next : { ...next, place: home }
+  }
+
+  const travel = (direction: 'back' | 'forward', { keep = true } = {}): void => {
+    const { trail: nextTrail, place } = destination(direction, keep)
+    if (!place) return
+    void (async () => {
+      const note = place.screen === 'note' ? await window.memodillo.notes.get(place.itemId as string) : null
+      const page = place.screen === 'page' ? await window.memodillo.pages.get(place.itemId as string) : null
+      setTrail(nextTrail)
+      if ((place.screen === 'note' && !note) || (place.screen === 'page' && !page)) {
+        await reload()
+        return
+      }
+      nextScroll.current = place.scroll
+      if (note) setOpenNote(note)
+      if (page) setOpenPage(page)
+      setSelection(isProject(place.selection) ? place.selection : ALL_NOTES)
+      setTab(place.tab)
+      setScreen(place.screen)
+    })().catch(showError)
+  }
+  travelRef.current = travel
+
+  const showProject = (id: string): void =>
+    go(() => {
+      setSelection(id)
+      setScreen('library')
+    })
+
+  const backTo = view === 'library' ? null : destination('back').place
+  const backButton = backTo && <BackButton to={nameOf(backTo)} onClick={() => travel('back')} />
+
   const dropJob = (id: string): void => {
     setQueue((previous) => previous.filter((job) => job.sessionId !== id))
   }
@@ -726,33 +878,30 @@ export function App(): React.JSX.Element {
             : null
         }
         recording={recording ? { elapsedMs: elapsed, paused, current: view === 'recording' } : null}
-        onResumeRecording={() => setScreen('recording')}
+        onResumeRecording={() => go(() => setScreen('recording'))}
         processing={
           queue.length > 0 && view !== 'processing'
             ? { count: queue.length, failed: queue.some((job) => job.error) }
             : null
         }
-        onResumeProcessing={() => setScreen('processing')}
+        onResumeProcessing={() => go(() => setScreen('processing'))}
         pendingResults={view === 'result' ? 0 : results.length}
-        onResumeResult={() => setScreen('result')}
-        onSelect={(next) => {
-          setSelection(next)
-          setOpenNote(null)
-          setOpenPage(null)
-          setScreen('library')
-        }}
-        onNewRecording={() => setScreen('record')}
-        onOpenSettings={() => setScreen('settings')}
-        onCreateFolder={(name) => void createFolder(name).then(setSelection, showError)}
+        onResumeResult={() => go(() => setScreen('result'))}
+        onSelect={showProject}
+        onNewRecording={() => go(() => setScreen('record'))}
+        onOpenSettings={() => go(() => setScreen('settings'))}
+        onCreateFolder={(name) => void createFolder(name).then(showProject, showError)}
         onRenameFolder={(id, name) => {
           void window.memodillo.library.renameFolder(id, name).catch(showError).then(reload)
         }}
         onDeleteFolder={(id, name) => void deleteFolder(id, name)}
       />
 
-      <div className="main">
+      <div className="main" ref={main}>
         <div className="main__drag" />
         <div className={`main__body${view === 'library' ? ' main__body--full' : view === 'note' || view === 'result' ? ' main__body--wide' : ''}`}>
+          {view !== 'library' && view !== 'page' && <div className="mb-3 -ml-3">{backButton}</div>}
+
           {fatal && (
             <div className="banner banner--error">
               <div className="banner__body">
@@ -857,9 +1006,10 @@ export function App(): React.JSX.Element {
             />
           )}
 
-          {view === 'result' && result && (
+          {result && (
+            <div key={result.sessionId} hidden={view !== 'result'}>
             <ResultView
-              key={result.sessionId}
+              visible={view === 'result'}
               result={result}
               folders={library.folders}
               tasks={workspace.tasks}
@@ -892,6 +1042,7 @@ export function App(): React.JSX.Element {
                   })
               }}
             />
+            </div>
           )}
 
           {view === 'library' && (
@@ -901,13 +1052,15 @@ export function App(): React.JSX.Element {
               selection={selection}
               tab={tab}
               onTab={setTab}
+              filters={filters}
+              onFilter={(change) => setFilters((previous) => ({ ...previous, ...change }))}
               onOpenTask={editTask}
               onOpenPage={(id) => void openPageById(id)}
               onOpenRecording={(id) => void openNoteById(id)}
               onMoveTask={(id, status) => void changeTask(id, { status })}
               onNewTask={newTask}
               onNewPage={() => void createPage()}
-              onNewRecording={() => setScreen('record')}
+              onNewRecording={() => go(() => setScreen('record'))}
               onImported={() => {
                 void reload()
                 void window.memodillo.settings.get().then(setSettings).then(refreshEngines)
@@ -923,7 +1076,7 @@ export function App(): React.JSX.Element {
               tasks={workspace.tasks}
               onSaved={pageSaved}
               onError={showError}
-              onBack={() => setScreen('library')}
+              back={backButton}
               onDelete={() => {
                 void window.memodillo.ui
                   .confirm({
@@ -934,8 +1087,7 @@ export function App(): React.JSX.Element {
                   .then(async (confirmed) => {
                     if (!confirmed) return
                     await window.memodillo.pages.remove(openPage.id)
-                    setScreen('library')
-                    setOpenPage(null)
+                    travel('back', { keep: false })
                     await reload()
                   })
                   .catch(showError)
@@ -948,6 +1100,7 @@ export function App(): React.JSX.Element {
 
           {view === 'note' && openNote && (
             <NoteDetail
+              key={openNote.id}
               note={openNote}
               folders={library.folders}
               labels={settings.speakerLabels}
@@ -960,23 +1113,20 @@ export function App(): React.JSX.Element {
                   {...linkerFor('recordings', openNote.id, openNote.folderId)}
                 />
               }
-              onBack={() => {
-                setOpenNote(null)
-                setScreen('library')
-              }}
               onUpdate={(changes) => {
                 void window.memodillo.notes.update(openNote.id, changes).then((next) => {
                   setLibrary(next)
                   setOpenNote((previous) =>
-                    previous ? { ...previous, ...changes, summary: changes.summary ?? previous.summary } : previous
+                    previous?.id === openNote.id
+                      ? { ...previous, ...changes, summary: changes.summary ?? previous.summary }
+                      : previous
                   )
                 })
               }}
               onDelete={() => {
                 void window.memodillo.notes.remove(openNote.id).then((next) => {
                   setLibrary(next)
-                  setOpenNote(null)
-                  setScreen('library')
+                  travel('back', { keep: false })
                 })
               }}
               onExport={(withTranscript) =>
@@ -1053,7 +1203,6 @@ export function App(): React.JSX.Element {
               onOpenMicSettings={() => void window.memodillo.system.openMicrophoneSettings()}
               onOpenLog={() => void window.memodillo.system.openLog()}
               onRestart={() => void window.memodillo.system.restart()}
-              onBack={() => setScreen('library')}
               onImported={() => {
                 void reload()
                 void window.memodillo.settings.get().then(setSettings).then(refreshEngines)

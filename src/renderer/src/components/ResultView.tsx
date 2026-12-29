@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Folder, ProcessResult, Settings, Task } from '@shared/types'
 import { useAudioPlayer } from '../audio/useAudioPlayer'
 import { formatDuration } from '../format'
@@ -9,6 +9,8 @@ import { VoiceNames } from './VoiceNames'
 import { TaskLinker } from './workspace/TaskLinker'
 
 interface ResultViewProps {
+  /** Kept alive while other screens are open, so what was typed is not lost. */
+  visible: boolean
   result: ProcessResult
   folders: Folder[]
   tasks: Task[]
@@ -33,6 +35,7 @@ interface ResultViewProps {
 }
 
 export function ResultView({
+  visible,
   result,
   folders,
   tasks,
@@ -46,7 +49,10 @@ export function ResultView({
   audioUrl
 }: ResultViewProps): React.JSX.Element {
   const [title, setTitle] = useState(result.title)
-  const [folderId, setFolderId] = useState<string | null>(defaultProjectId)
+  /** Undefined until the user picks one: the default follows the open project. */
+  const [chosen, setFolderId] = useState<string | null | undefined>(undefined)
+  const wanted = chosen === undefined ? defaultProjectId : chosen
+  const folderId = folders.some((folder) => folder.id === wanted) ? wanted : null
   const [taskIds, setTaskIds] = useState<string[]>([])
   const [newTasks, setNewTasks] = useState<string[]>([])
   const [creatingFolder, setCreatingFolder] = useState(false)
@@ -55,6 +61,10 @@ export function ResultView({
   const [editing, setEditing] = useState(false)
   const [showTranscript, setShowTranscript] = useState(false)
   const player = useAudioPlayer(audioUrl)
+  const audio = player.ref
+  useEffect(() => {
+    if (!visible) audio.current?.pause()
+  }, [visible, audio])
   const [voiceNames, setVoiceNames] = useState<Record<string, string>>({})
 
   const confirmNewFolder = async (): Promise<void> => {

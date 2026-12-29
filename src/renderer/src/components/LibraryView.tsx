@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Folder, Note, Settings } from '@shared/types'
 import { useAudioPlayer } from '../audio/useAudioPlayer'
 import { formatDate, formatDuration } from '../format'
@@ -13,7 +13,6 @@ interface NoteDetailProps {
   labels: Settings['speakerLabels']
   /** Ties the recording to tasks of the board. */
   linker: React.ReactNode
-  onBack: () => void
   onUpdate: (patch: {
     title?: string
     folderId?: string | null
@@ -30,7 +29,6 @@ export function NoteDetail({
   folders,
   labels,
   linker,
-  onBack,
   onUpdate,
   onDelete,
   onExport,
@@ -44,12 +42,15 @@ export function NoteDetail({
   const player = useAudioPlayer(note.hasAudio ? `memodillo-audio://note/${note.id}` : null)
   const [voiceNames, setVoiceNames] = useState<Record<string, string>>(note.voiceNames ?? {})
 
+  // Going elsewhere halfway through an edit keeps it; "Annulla" is what drops it.
+  const saveEdit = useRef<() => void>(() => undefined)
+  saveEdit.current = () => {
+    if (editing && !confirmDelete && summary !== note.summary) onUpdate({ summary })
+  }
+  useEffect(() => () => saveEdit.current(), [])
+
   return (
     <>
-      <button type="button" className="btn btn--ghost" onClick={onBack} style={{ marginBottom: 14 }}>
-        ← Indietro
-      </button>
-
       <div className="card">
         <label className="field">
           <span>Titolo</span>

@@ -1,6 +1,6 @@
 import { Tabs } from '@base-ui/react/tabs'
 import { FileText, FolderOpen, Mic, Plus, SquareKanban } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { TASK_STATUSES } from '@shared/tasks'
 import type { Library, Task, TaskStatus, Workspace } from '@shared/types'
 import { formatDate, formatDuration } from '../../format'
@@ -11,6 +11,11 @@ import { ImportCard } from './ImportCard'
 import { Chip, IconButton, cn } from './ui'
 
 export type ProjectTab = 'all' | 'board' | 'pages' | 'recordings'
+
+export interface Filters {
+  query: string
+  person: string | null
+}
 
 const TABS: Array<{ id: ProjectTab; label: string }> = [
   { id: 'all', label: 'Tutto' },
@@ -32,6 +37,8 @@ export function ProjectView({
   workspace,
   tab,
   onTab,
+  filters: { query, person },
+  onFilter,
   onOpenTask,
   onOpenPage,
   onOpenRecording,
@@ -46,6 +53,8 @@ export function ProjectView({
   workspace: Workspace
   tab: ProjectTab
   onTab: (tab: ProjectTab) => void
+  filters: Filters
+  onFilter: (change: Partial<Filters>) => void
   onOpenTask: (task: Task) => void
   onOpenPage: (id: string) => void
   onOpenRecording: (id: string) => void
@@ -55,9 +64,6 @@ export function ProjectView({
   onNewRecording: () => void
   onImported: () => void
 }): React.JSX.Element {
-  const [query, setQuery] = useState('')
-  const [person, setPerson] = useState<string | null>(null)
-
   const projectName = (id: string | null): string =>
     workspace.projects.find((project) => project.id === id)?.name ?? 'Senza progetto'
   const heading = selection === ALL_NOTES ? 'Tutti i progetti' : projectName(selection === UNFILED ? null : selection)
@@ -137,11 +143,12 @@ export function ProjectView({
         : // Only tasks have people, so filtering by one leaves just them.
           latest(activePerson ? taskEntries : [...taskEntries, ...pageEntries, ...recordingEntries])
 
-  const counts: Record<ProjectTab, number> = {
-    all: scoped.tasks.length + scoped.pages.length + scoped.recordings.length,
-    board: scoped.tasks.filter((task) => task.status !== 'done').length,
-    pages: scoped.pages.length,
-    recordings: scoped.recordings.length
+  const pending = scoped.tasks.filter((task) => task.status !== 'done').length
+  const counts: Record<ProjectTab, string> = {
+    all: String(scoped.tasks.length + scoped.pages.length + scoped.recordings.length),
+    board: pending === 1 ? '1 aperto' : `${pending} aperti`,
+    pages: String(scoped.pages.length),
+    recordings: String(scoped.recordings.length)
   }
 
   const open = (entry: Entry): void => {
@@ -194,14 +201,14 @@ export function ProjectView({
           placeholder="Filtra per parola"
           aria-label="Filtra per parola"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => onFilter({ query: event.target.value })}
         />
       </div>
 
       {people.length > 0 && (tab === 'all' || tab === 'board') && (
         <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filtra per persona">
           {people.map((name) => (
-            <Chip key={name} active={name === activePerson} onClick={() => setPerson(name === activePerson ? null : name)}>
+            <Chip key={name} active={name === activePerson} onClick={() => onFilter({ person: name === activePerson ? null : name })}>
               {name}
             </Chip>
           ))}

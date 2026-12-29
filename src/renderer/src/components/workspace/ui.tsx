@@ -1,6 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { clsx, type ClassValue } from 'clsx'
-import { X } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { twMerge } from 'tailwind-merge'
 
@@ -31,6 +31,23 @@ export function IconButton({
       )}
     >
       {children}
+    </button>
+  )
+}
+
+/** Goes back, naming the place it leads to. */
+export function BackButton({ to, onClick }: { to: string; onClick: () => void }): React.JSX.Element {
+  const shortcut = /Mac/.test(navigator.platform) ? '⌥⌘←' : 'Alt+←'
+  return (
+    <button
+      type="button"
+      className="btn btn--ghost inline-flex items-center gap-1.5"
+      aria-label={`Torna a ${to}`}
+      title={`Torna a ${to} (${shortcut})`}
+      onClick={onClick}
+    >
+      <ArrowLeft size={15} className="shrink-0" />
+      <span className="max-w-64 truncate">{to}</span>
     </button>
   )
 }

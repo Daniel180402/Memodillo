@@ -369,6 +369,7 @@ label.field > span {
 }
 
 .toggle__label {
+  display: block;
   font-weight: 560;
 }
 

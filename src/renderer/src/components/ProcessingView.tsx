@@ -58,7 +58,7 @@ export function ProcessingView({
             Riprova
           </button>
           <button type="button" className="btn" onClick={onBack}>
-            Torna indietro
+            Rinuncia al riassunto
           </button>
         </div>
       </>
