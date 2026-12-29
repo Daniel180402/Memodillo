@@ -33,8 +33,13 @@ mac:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
     LSMinimumSystemVersion: '13.0'
-    NSMicrophoneUsageDescription: Memodillo registra il microfono per trascrivere la tua voce in locale.
-    NSAudioCaptureUsageDescription: Memodillo registra l'audio di sistema per trascrivere il tuo interlocutore in locale.
+    NSMicrophoneUsageDescription: Memodillo records the microphone to transcribe your voice on this computer.
+    NSAudioCaptureUsageDescription: Memodillo records the system audio to transcribe the other person on this computer.
+  # The same two sentences in the language of the system.
+  extraResources:
+    - from: build/mac
+      to: .
+      filter: ['**/InfoPlist.strings']
 
 # Names without a version, so download links in the README never change.
 dmg:
@@ -50,6 +55,9 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
+  # Asked first; build/installer.nsh passes the answer on to the app.
+  displayLanguageSelector: true
+  installerLanguages: [en_US, it_IT]
   shortcutName: Memodillo
   artifactName: Memodillo-windows-setup.${ext}
 

@@ -142,7 +142,7 @@ export const en: Record<string, string> = {
   'Ci stai lavorando': 'You are on it',
   'In attesa': 'Waiting',
   'Aspetti qualcun altro': 'Waiting for someone else',
-  'Chiusi': 'Closed ones',
+  'Chiusi': 'Closed tasks',
   'Riunione': 'Meeting',
   'Verbale generico, adatto alla maggior parte delle call di lavoro.': 'General minutes, good for most work calls.',
   'Sintesi': 'Summary',

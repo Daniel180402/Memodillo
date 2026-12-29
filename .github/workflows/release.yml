@@ -67,6 +67,16 @@ jobs:
         if: runner.os == 'Linux'
         run: xvfb-run -a node scripts/smoke.mjs ${{ matrix.app }}
 
+      - name: Run the installer and check it passes the language on
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $target = "$env:RUNNER_TEMP\Memodillo"
+          Start-Process dist/Memodillo-windows-setup.exe -ArgumentList '/S', '/currentuser', "/D=$target" -Wait
+          $language = Get-Content "$target\resources\language" -Raw
+          if ($language -ne 'en') { throw "Unexpected language: '$language'" }
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}

@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Memodillo records the microphone to transcribe your voice on this computer.";
+"NSAudioCaptureUsageDescription" = "Memodillo records the system audio to transcribe the other person on this computer.";
