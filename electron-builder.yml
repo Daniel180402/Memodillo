@@ -8,7 +8,7 @@ files:
   - package.json
   - '!**/*.map'
 extraResources:
-  # The ScreenCaptureKit helper on macOS; absent on other platforms.
+  # whisper.cpp, plus the ScreenCaptureKit helper on macOS.
   - from: resources/bin
     to: bin
     filter: ['**/*']
@@ -36,8 +36,10 @@ mac:
     NSMicrophoneUsageDescription: Memodillo registra il microfono per trascrivere la tua voce in locale.
     NSAudioCaptureUsageDescription: Memodillo registra l'audio di sistema per trascrivere il tuo interlocutore in locale.
 
+# Names without a version, so download links in the README never change.
 dmg:
   title: Memodillo ${version}
+  artifactName: Memodillo-mac-${arch}.${ext}
 
 win:
   target:
@@ -49,7 +51,15 @@ nsis:
   perMachine: false
   allowToChangeInstallationDirectory: true
   shortcutName: Memodillo
+  artifactName: Memodillo-windows-setup.${ext}
 
 linux:
-  target: [AppImage]
+  target: [AppImage, deb]
   category: Office
+  executableName: memodillo
+  maintainer: Daniel180402 <94355980+Daniel180402@users.noreply.github.com>
+  artifactName: Memodillo-linux.${ext}
+
+deb:
+  # Provides parec, which records the system audio.
+  recommends: [pulseaudio-utils]
