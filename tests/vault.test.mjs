@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { check, section, takeFailures } from './harness.mjs'
-import { frontmatter, importers, vaults } from './.build/modules.mjs'
+import { frontmatter, importers, taskRules, vaults } from './.build/modules.mjs'
 
 const { parseDocument, formatDocument } = frontmatter
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -35,6 +35,22 @@ export async function run() {
     const rule = '---\nsolo una riga\n---\ntesto'
     check('text between two rules is not a header', parseDocument(rule).body === rule)
     check('empty fields are left out', !formatDocument({ link: '', persone: [] }, '').includes('link'))
+  }
+
+  section('tasks: idle days and reminders')
+  {
+    const at = (day, hour) => new Date(2026, 11, day, hour).getTime()
+    const task = { status: 'waiting', createdAt: at(1, 23), lastActivityAt: null }
+    check('counts calendar days', taskRules.idleDays(task, at(2, 1)) === 1)
+    check('waiting is stuck after three', taskRules.isStale(task, at(4, 9)) && !taskRules.isStale(task, at(3, 9)))
+    check('news restarts the count', !taskRules.isStale({ ...task, lastActivityAt: at(3, 9) }, at(4, 9)))
+    check('closed is never stuck', !taskRules.isStale({ ...task, status: 'done' }, at(20, 9)))
+    check(
+      'reminder turns the preposition into an article',
+      taskRules.reminderText({ title: 'Risposta di Paolo sul deploy', people: ['Paolo'] }) ===
+        'Ciao Paolo, ti scrivo per il deploy: hai novità?'
+    )
+    check('otherwise it quotes the title', taskRules.reminderText({ title: 'Deploy', people: [] }).includes('«Deploy»'))
   }
 
   section('vault: projects')
