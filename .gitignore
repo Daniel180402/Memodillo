@@ -8,9 +8,6 @@ tests/.build/
 resources/bin/memodillo-sysaudio
 resources/bin/*.exe
 
-# Generated from scripts/make-icon.mjs.
-build/icon.png
-
 .claude/
 
 .DS_Store
