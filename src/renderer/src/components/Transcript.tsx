@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { speakerName } from '@shared/speakers'
 import type { Segment, Settings } from '@shared/types'
+import { t } from '@shared/i18n'
 import { timecode } from '../format'
 
 interface TranscriptProps {
@@ -48,7 +49,7 @@ export function Transcript({
   }, [active, follow])
 
   if (segments.length === 0) {
-    return <p className="faint">Nessuna trascrizione disponibile.</p>
+    return <p className="faint">{t('Nessuna trascrizione disponibile.')}</p>
   }
 
   return (
@@ -91,7 +92,7 @@ export function Transcript({
             key={`${segment.from}-${index}`}
             type="button"
             className={className}
-            title={`Riproduci da ${timecode(segment.from)}`}
+            title={t('Riproduci da {v1}', { v1: timecode(segment.from) })}
             onClick={() => onSeek(segment.from / 1000)}
             ref={index === active ? (node) => { activeRef.current = node } : undefined}
           >

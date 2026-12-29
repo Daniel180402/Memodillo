@@ -17,10 +17,12 @@ import {
   pulse,
   chunker,
   naming,
-  providerRules
+  providerRules,
+  i18n
 } from './.build/modules.mjs'
 
 export async function run() {
+  i18n.setLanguage('it')
   const dir = await mkdtemp(join(tmpdir(), 'memodillo-test-'))
 
   // A 400 Hz tone at 16 kHz, as the raw bytes the recorder would receive.

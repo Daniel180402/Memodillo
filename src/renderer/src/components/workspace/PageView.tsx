@@ -4,6 +4,7 @@ import type { Folder, Page, Task } from '@shared/types'
 import { formatDate } from '../../format'
 import { MarkdownEditor } from './MarkdownEditor'
 import { TaskLinker } from './TaskLinker'
+import { t } from '@shared/i18n'
 import { IconButton } from './ui'
 
 /** Pause in typing after which the text is written to disk. */
@@ -51,7 +52,7 @@ export function PageView({
     } catch (error) {
       // Keep the text waiting, so the next pause or closing the page tries again.
       pending.current ??= text
-      onError(`La pagina non è stata salvata: ${(error as Error).message}`)
+      onError(t('La pagina non è stata salvata: {message}', { message: (error as Error).message }))
     }
   }, [page.id, onSaved, onError])
 
@@ -104,31 +105,31 @@ export function PageView({
         {back}
         <span className="spacer" />
         <span className="faint" role="status">
-          {saved ? `Salvata · ${formatDate(page.updatedAt)}` : 'Salvataggio…'}
+          {saved ? t('Salvata · {v1}', { v1: formatDate(page.updatedAt) }) : t('Salvataggio…')}
         </span>
         <select
-          aria-label="Progetto"
+          aria-label={t('Progetto')}
           className="w-auto max-w-52"
           value={page.projectId ?? ''}
           onChange={(event) => update({ projectId: event.target.value || null })}
         >
-          <option value="">Senza progetto</option>
+          <option value="">{t('Senza progetto')}</option>
           {projects.map((project) => (
             <option key={project.id} value={project.id}>
               {project.name}
             </option>
           ))}
         </select>
-        <IconButton label="Elimina pagina" onClick={onDelete} className="hover:text-danger">
+        <IconButton label={t('Elimina pagina')} onClick={onDelete} className="hover:text-danger">
           <Trash2 size={16} />
         </IconButton>
       </div>
 
       <input
         type="text"
-        aria-label="Titolo"
+        aria-label={t('Titolo')}
         value={title}
-        placeholder="Senza titolo"
+        placeholder={t('Senza titolo')}
         className="mb-3 w-full border-0 bg-transparent p-0 text-[28px] font-bold tracking-tight shadow-none outline-none focus:shadow-none"
         onChange={(event) => setTitle(event.target.value)}
         onBlur={() => {
@@ -140,7 +141,7 @@ export function PageView({
 
       <details className="mb-5 border-b border-line pb-3" open={tasks.some((task) => task.pages.includes(page.id))}>
         <summary className="cursor-pointer text-[12.5px] text-muted">
-          Task collegati ({tasks.filter((task) => task.pages.includes(page.id)).length})
+          {t('Task collegati ({count})', { count: tasks.filter((task) => task.pages.includes(page.id)).length })}
         </summary>
         <div className="mt-3">
           <TaskLinker

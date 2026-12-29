@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Library, WhisperStatus, Workspace } from '@shared/types'
+import { t } from '@shared/i18n'
 import { Logo } from './workspace/Logo'
 
 export const ALL_NOTES = 'all'
@@ -90,14 +91,14 @@ export function Sidebar({
             type="button"
             className={`btn btn--block live-recording${recording.current ? ' live-recording--current' : ''}`}
             onClick={onResumeRecording}
-            title="La registrazione continua anche mentre guardi altro"
+            title={t('La registrazione continua anche mentre guardi altro')}
           >
             <span className={`live-recording__dot${recording.paused ? ' live-recording__dot--paused' : ''}`} />
-            {recording.paused ? 'In pausa' : 'Registrazione'} · {clock(recording.elapsedMs)}
+            {recording.paused ? t('In pausa') : t('Registrazione')} · {clock(recording.elapsedMs)}
           </button>
         ) : (
           <button type="button" className="btn btn--primary btn--block" onClick={onNewRecording}>
-            Nuova registrazione
+            {t('Nuova registrazione')}
           </button>
         )}
 
@@ -110,8 +111,10 @@ export function Sidebar({
           >
             <span className="pending__dot" />
             {processing.failed
-              ? 'Elaborazione non riuscita'
-              : `Elaborazione in corso${processing.count > 1 ? ` (${processing.count})` : '…'}`}
+              ? t('Elaborazione non riuscita')
+              : processing.count > 1
+                ? t('Elaborazione in corso ({count})', { count: processing.count })
+                : t('Elaborazione in corso…')}
           </button>
         )}
 
@@ -123,7 +126,7 @@ export function Sidebar({
             style={{ marginTop: 8 }}
           >
             <span className="pending__dot" />
-            {pendingResults > 1 ? `${pendingResults} riassunti da salvare` : 'Riassunto da salvare'}
+            {pendingResults > 1 ? t('{pendingResults} riassunti da salvare', { pendingResults }) : t('Riassunto da salvare')}
           </button>
         )}
       </div>
@@ -134,7 +137,7 @@ export function Sidebar({
           className={`folder px-2.5 py-1.5${selection === ALL_NOTES ? ' folder--active' : ''}`}
           onClick={() => onSelect(ALL_NOTES)}
         >
-          <span className="folder__name">Tutti i progetti</span>
+          <span className="folder__name">{t('Tutti i progetti')}</span>
           <span className="folder__count">{total}</span>
         </button>
         <button
@@ -142,18 +145,18 @@ export function Sidebar({
           className={`folder px-2.5 py-1.5${selection === UNFILED ? ' folder--active' : ''}`}
           onClick={() => onSelect(UNFILED)}
         >
-          <span className="folder__name">Senza progetto</span>
+          <span className="folder__name">{t('Senza progetto')}</span>
           <span className="folder__count">{countIn(null)}</span>
         </button>
 
         <div className="sidebar__section">
-          <span>Progetti</span>
+          <span>{t('Progetti')}</span>
           <button
             type="button"
             className="btn btn--ghost"
             style={{ padding: '0 4px', fontSize: 16, lineHeight: 1 }}
-            title="Nuovo progetto"
-            aria-label="Nuovo progetto"
+            title={t('Nuovo progetto')}
+            aria-label={t('Nuovo progetto')}
             onClick={() => setNewFolder('')}
           >
             +
@@ -167,7 +170,7 @@ export function Sidebar({
               type="text"
               autoFocus
               value={newFolder}
-              placeholder="Nome del progetto"
+              placeholder={t('Nome del progetto')}
               onChange={(event) => setNewFolder(event.target.value)}
               onBlur={submitFolder}
               onKeyDown={(event) => {
@@ -180,7 +183,7 @@ export function Sidebar({
 
         {library.folders.length === 0 && newFolder === null && (
           <p className="faint" style={{ padding: '4px 10px' }}>
-            Nessun progetto. Creane uno: terrà insieme task, appunti e registrazioni.
+            {t('Nessun progetto. Creane uno: terrà insieme task, appunti e registrazioni.')}
           </p>
         )}
 
@@ -220,8 +223,8 @@ export function Sidebar({
               <button
                 type="button"
                 className="folder__action"
-                title="Rinomina"
-                aria-label={`Rinomina ${folder.name}`}
+                title={t('Rinomina')}
+                aria-label={t('Rinomina {name}', { name: folder.name })}
                 onClick={() => setRenaming({ id: folder.id, name: folder.name })}
               >
                 ✎
@@ -229,8 +232,8 @@ export function Sidebar({
               <button
                 type="button"
                 className="folder__action folder__action--danger"
-                title="Elimina"
-                aria-label={`Elimina ${folder.name}`}
+                title={t('Elimina')}
+                aria-label={t('Elimina {name}', { name: folder.name })}
                 onClick={() => onDeleteFolder(folder.id, folder.name)}
               >
                 ×
@@ -242,22 +245,22 @@ export function Sidebar({
 
       <div className="sidebar__footer">
         <div className="row row--wrap" style={{ gap: 6, marginBottom: 9 }}>
-          <span className="pill" title={whisper?.binaryPath ?? 'whisper.cpp non trovato'}>
+          <span className="pill" title={whisper?.binaryPath ?? t('whisper.cpp non trovato')}>
             <span className={`dot ${modelReady ? 'dot--ok' : 'dot--bad'}`} />
-            Trascrizione
+            {t('Trascrizione')}
           </span>
           <span
             className="pill"
-            title={summary?.remote ? 'Il riassunto viene scritto da un servizio in rete' : 'Riassunto in locale'}
+            title={summary?.remote ? t('Il riassunto viene scritto da un servizio in rete') : t('Riassunto in locale')}
           >
             <span
               className={`dot ${summary?.ok ? 'dot--ok' : summary?.ok === false ? 'dot--bad' : 'dot--warn'}`}
             />
-            {summary?.name ?? 'Riassunto'}
+            {summary?.name ?? t('Riassunto')}
           </span>
         </div>
         <button type="button" className="btn btn--ghost btn--block" onClick={onOpenSettings}>
-          Impostazioni
+          {t('Impostazioni')}
         </button>
       </div>
     </aside>

@@ -9,6 +9,7 @@ import * as ollama from './ollama'
 import type { ChatRequest, Llm } from './ollama'
 import { getSecret, hasSecret } from './secrets'
 import { destinationOf, hostOf, isLoopback, isRemote } from './provider-rules'
+import { t } from '@shared/i18n'
 import { findExecutable } from './sysaudio'
 
 export const DEFAULT_ANTHROPIC_MODEL = 'claude-opus-5-5'
@@ -90,7 +91,7 @@ async function openAiChat(provider: ProviderConfig, apiKey: string, request: Cha
   })
   if (!response.ok || !response.body) {
     const detail = await response.text().catch(() => '')
-    throw new Error(`${provider.name} ha risposto HTTP ${response.status}. ${detail.slice(0, 300)}`)
+    throw new Error(t('{name} ha risposto HTTP {status}. {v3}', { name: provider.name, status: response.status, v3: detail.slice(0, 300) }))
   }
 
   let output = ''
@@ -169,18 +170,18 @@ async function anthropicChat(provider: ProviderConfig, apiKey: string, request: 
   }
   const message = await stream.finalMessage()
   if (message.stop_reason === 'refusal') {
-    throw new Error('Il modello ha rifiutato di riassumere questa conversazione.')
+    throw new Error(t('Il modello ha rifiutato di riassumere questa conversazione.'))
   }
   return output.trim()
 }
 
 function describeAnthropicError(error: unknown): string {
-  if (error instanceof Anthropic.AuthenticationError) return 'Chiave API non valida.'
-  if (error instanceof Anthropic.PermissionDeniedError) return 'La chiave non ha accesso a questo modello.'
-  if (error instanceof Anthropic.NotFoundError) return 'Modello non trovato.'
-  if (error instanceof Anthropic.RateLimitError) return 'Limite di richieste raggiunto: riprova tra poco.'
-  if (error instanceof Anthropic.APIConnectionError) return 'Impossibile raggiungere api.anthropic.com.'
-  if (error instanceof Anthropic.APIError) return `Errore dell'API (${error.status}): ${error.message}`
+  if (error instanceof Anthropic.AuthenticationError) return t('Chiave API non valida.')
+  if (error instanceof Anthropic.PermissionDeniedError) return t('La chiave non ha accesso a questo modello.')
+  if (error instanceof Anthropic.NotFoundError) return t('Modello non trovato.')
+  if (error instanceof Anthropic.RateLimitError) return t('Limite di richieste raggiunto: riprova tra poco.')
+  if (error instanceof Anthropic.APIConnectionError) return t('Impossibile raggiungere api.anthropic.com.')
+  if (error instanceof Anthropic.APIError) return t("Errore dell'API ({status}): {message}", { status: error.status, message: error.message })
   return (error as Error).message
 }
 
@@ -198,7 +199,7 @@ function claudeBinary(provider: ProviderConfig): string | null {
  */
 async function claudeCodeChat(provider: ProviderConfig, request: ChatRequest): Promise<string> {
   const binary = claudeBinary(provider)
-  if (!binary) throw new Error('Claude Code non trovato: installalo o indica il percorso di "claude".')
+  if (!binary) throw new Error(t('Claude Code non trovato: installalo o indica il percorso di "claude".'))
 
   const args = [
     '-p',
@@ -262,14 +263,14 @@ async function claudeCodeChat(provider: ProviderConfig, request: ChatRequest): P
       child.stderr.on('data', (chunk: Buffer) => {
         stderrTail = `${stderrTail}${chunk.toString('utf8')}`.slice(-2000)
       })
-      child.on('error', (error) => reject(new Error(`Avvio di Claude Code fallito: ${error.message}`)))
+      child.on('error', (error) => reject(new Error(t('Avvio di Claude Code fallito: {message}', { message: error.message }))))
       child.on('close', (code) => {
         request.signal?.removeEventListener('abort', onAbort)
         if (buffer.trim()) handle(buffer)
-        if (request.signal?.aborted) reject(new Error('Elaborazione annullata.'))
-        else if (failure) reject(new Error(`Claude Code: ${failure}`))
+        if (request.signal?.aborted) reject(new Error(t('Elaborazione annullata.')))
+        else if (failure) reject(new Error(t('Claude Code: {failure}', { failure })))
         else if (result !== null) resolve(String(result).trim())
-        else reject(new Error(`Claude Code è terminato senza risposta (codice ${code}). ${stderrTail.trim()}`.trim()))
+        else reject(new Error(t('Claude Code è terminato senza risposta (codice {code}). {v2}', { code, v2: stderrTail.trim() }).trim()))
       })
 
       // The transcript goes through stdin: no length limit, nothing in the process list.
@@ -306,7 +307,7 @@ export async function createLlm(provider: ProviderConfig): Promise<Llm> {
       }
     }
     case 'anthropic':
-      if (!apiKey) throw new Error(`Manca la chiave API di "${provider.name}".`)
+      if (!apiKey) throw new Error(t('Manca la chiave API di "{name}".', { name: provider.name }))
       return {
         contextTokens: provider.contextLength || 1_000_000,
         maxPassTokens: 150_000,
@@ -335,38 +336,38 @@ export async function checkProvider(provider: ProviderConfig): Promise<ProviderC
         if (!status.running) {
           return {
             ok: false,
-            detail: `Ollama non risponde su ${provider.baseUrl}.`,
+            detail: t('Ollama non risponde su {baseUrl}.', { baseUrl: provider.baseUrl }),
             models: [],
             canStart: status.cliFound && isLoopback(hostOf(provider.baseUrl))
           }
         }
         if (models.length === 0) {
-          return { ok: false, detail: 'Nessun modello installato in Ollama.', models, canStart: false }
+          return { ok: false, detail: t('Nessun modello installato in Ollama.'), models, canStart: false }
         }
-        if (!provider.model) return { ok: false, detail: 'Scegli un modello.', models, canStart: false }
+        if (!provider.model) return { ok: false, detail: t('Scegli un modello.'), models, canStart: false }
         if (!models.includes(provider.model)) {
-          return { ok: false, detail: `Il modello "${provider.model}" non è installato.`, models, canStart: false }
+          return { ok: false, detail: t('Il modello "{model}" non è installato.', { model: provider.model }), models, canStart: false }
         }
         return { ok: true, detail: 'Pronto.', models, canStart: false }
       }
       case 'openai': {
-        if (!provider.baseUrl) return { ok: false, detail: "Manca l'indirizzo del server.", models: [], canStart: false }
+        if (!provider.baseUrl) return { ok: false, detail: t("Manca l'indirizzo del server."), models: [], canStart: false }
         const models = (await openAiModels(provider, apiKey)).map((model) => model.id).sort()
-        if (!provider.model) return { ok: false, detail: 'Scegli un modello.', models, canStart: false }
+        if (!provider.model) return { ok: false, detail: t('Scegli un modello.'), models, canStart: false }
         return { ok: true, detail: 'Pronto.', models, canStart: false }
       }
       case 'anthropic': {
-        if (!apiKey) return { ok: false, detail: 'Manca la chiave API.', models: [], canStart: false }
+        if (!apiKey) return { ok: false, detail: t('Manca la chiave API.'), models: [], canStart: false }
         const models: string[] = []
         for await (const model of anthropicClient(apiKey).models.list()) models.push(model.id)
         return { ok: true, detail: 'Pronto.', models, canStart: false }
       }
       case 'claude-code': {
         const binary = claudeBinary(provider)
-        if (!binary) return { ok: false, detail: 'Claude Code non trovato.', models: [], canStart: false }
+        if (!binary) return { ok: false, detail: t('Claude Code non trovato.'), models: [], canStart: false }
         return {
           ok: true,
-          detail: `Claude Code trovato in ${binary}. Usa il tuo abbonamento Claude.`,
+          detail: t('Claude Code trovato in {binary}. Usa il tuo abbonamento Claude.', { binary }),
           // Aliases the CLI resolves to the newest model of each family.
           models: ['opus', 'sonnet', 'haiku', 'fable'],
           canStart: false

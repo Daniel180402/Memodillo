@@ -1,5 +1,6 @@
 import { speakerName, voicesIn } from '@shared/speakers'
 import type { Segment, Settings } from '@shared/types'
+import { t } from '@shared/i18n'
 import { timecode } from '../format'
 
 interface VoiceNamesProps {
@@ -31,8 +32,7 @@ export function VoiceNames({
   return (
     <div className="voices">
       <div className="voices__head">
-        Riconosciute {voices.length} voci diverse. Dai un nome a ciascuna: comparirà nella
-        trascrizione e nel riassunto.
+        {t('Riconosciute {count} voci diverse. Dai un nome a ciascuna: comparirà nella trascrizione e nel riassunto.', { count: voices.length })}
       </div>
       {voices.map((voice) => {
         const first = segments.find(
@@ -45,7 +45,7 @@ export function VoiceNames({
               className="voices__input"
               value={voiceNames[String(voice)] ?? ''}
               placeholder={speakerName({ speaker: 'them', voice }, labels)}
-              aria-label={`Nome per ${speakerName({ speaker: 'them', voice }, labels)}`}
+              aria-label={t('Nome per {v1}', { v1: speakerName({ speaker: 'them', voice }, labels) })}
               onChange={(event) =>
                 onChange({ ...voiceNames, [String(voice)]: event.target.value })
               }
@@ -55,7 +55,7 @@ export function VoiceNames({
                 <button
                   type="button"
                   className="voices__sample voices__sample--seekable"
-                  title={`Ascolta da ${timecode(first.from)}`}
+                  title={t('Ascolta da {v1}', { v1: timecode(first.from) })}
                   onClick={() => onSeek(first.from / 1000)}
                 >
                   <span className="turn__time">{timecode(first.from)}</span>

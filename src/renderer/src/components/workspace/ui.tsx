@@ -2,6 +2,7 @@ import { Dialog } from '@base-ui/react/dialog'
 import { clsx, type ClassValue } from 'clsx'
 import { ArrowLeft, X } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { t } from '@shared/i18n'
 import { twMerge } from 'tailwind-merge'
 
 export function cn(...classes: ClassValue[]): string {
@@ -45,8 +46,8 @@ export function BackButton({ to, onClick }: { to: string; onClick: () => void })
     <button
       type="button"
       className="btn btn--ghost inline-flex items-center gap-1.5"
-      aria-label={`Torna a ${to}`}
-      title={`Torna a ${to} (${shortcut})`}
+      aria-label={t('Torna a {to}', { to })}
+      title={t('Torna a {to} ({shortcut})', { to, shortcut })}
       onClick={onClick}
     >
       <ArrowLeft size={15} className="shrink-0" />
@@ -100,7 +101,7 @@ export function Modal({
           <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
             <Dialog.Title className="m-0 text-base font-semibold">{title}</Dialog.Title>
             <Dialog.Close
-              aria-label="Chiudi"
+              aria-label={t('Chiudi')}
               className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted hover:bg-field hover:text-ink"
             >
               <X size={16} />

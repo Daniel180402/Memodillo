@@ -1,13 +1,14 @@
 import { Tabs } from '@base-ui/react/tabs'
 import { Columns3, FileText, FolderOpen, Mic, Plus, SquareKanban } from 'lucide-react'
 import { useMemo } from 'react'
-import { DEFAULT_BOARD } from '@shared/boards'
+import { DEFAULT_BOARD, columnLabel } from '@shared/boards'
 import type { Board as BoardModel, Library, Task, TaskPatch, Workspace } from '@shared/types'
 import { formatDate, formatDuration } from '../../format'
 import { ALL_NOTES, UNFILED } from '../Sidebar'
 import { Armadillo } from './Armadillo'
 import { Board } from './Board'
 import { ImportCard } from './ImportCard'
+import { msg, t } from '@shared/i18n'
 import { Chip, IconButton, cn } from './ui'
 
 export type ProjectTab = 'all' | 'board' | 'pages' | 'recordings'
@@ -18,10 +19,10 @@ export interface Filters {
 }
 
 const TABS: Array<{ id: ProjectTab; label: string }> = [
-  { id: 'all', label: 'Tutto' },
+  { id: 'all', label: msg('Tutto') },
   { id: 'board', label: 'Board' },
-  { id: 'pages', label: 'Appunti' },
-  { id: 'recordings', label: 'Registrazioni' }
+  { id: 'pages', label: msg('Appunti') },
+  { id: 'recordings', label: msg('Registrazioni') }
 ]
 
 type Entry =
@@ -73,8 +74,8 @@ export function ProjectView({
   onImported: () => void
 }): React.JSX.Element {
   const projectName = (id: string | null): string =>
-    workspace.projects.find((project) => project.id === id)?.name ?? 'Senza progetto'
-  const heading = selection === ALL_NOTES ? 'Tutti i progetti' : projectName(selection === UNFILED ? null : selection)
+    workspace.projects.find((project) => project.id === id)?.name ?? t('Senza progetto')
+  const heading = selection === ALL_NOTES ? t('Tutti i progetti') : projectName(selection === UNFILED ? null : selection)
   const everything = selection === ALL_NOTES
 
   const scoped = useMemo(() => {
@@ -111,7 +112,7 @@ export function ProjectView({
     title: task.title,
     when: Math.max(task.lastActivityAt ?? 0, task.createdAt),
     projectId: task.projectId,
-    detail: [task.columnName, task.people.join(', ')].filter(Boolean).join(' · '),
+    detail: [columnLabel(task.columnName), task.people.join(', ')].filter(Boolean).join(' · '),
     text: task.note,
     task
   }))
@@ -152,7 +153,7 @@ export function ProjectView({
   const pending = scoped.tasks.filter((task) => task.status !== 'done').length
   const counts: Record<ProjectTab, string> = {
     all: String(scoped.tasks.length + scoped.pages.length + scoped.recordings.length),
-    board: pending === 1 ? '1 aperto' : `${pending} aperti`,
+    board: pending === 1 ? t('1 aperto') : t('{pending} aperti', { pending }),
     pages: String(scoped.pages.length),
     recordings: String(scoped.recordings.length)
   }
@@ -178,7 +179,7 @@ export function ProjectView({
         {everything && <Armadillo />}
         <h1 className="m-0 min-w-0 truncate">{heading}</h1>
         <IconButton
-          label={/Mac/.test(navigator.platform) ? 'Mostra nel Finder' : 'Apri la cartella'}
+          label={/Mac/.test(navigator.platform) ? t('Mostra nel Finder') : t('Apri la cartella')}
           onClick={() =>
             void window.memodillo.workspace.reveal(selection === ALL_NOTES || selection === UNFILED ? null : selection)
           }
@@ -190,7 +191,7 @@ export function ProjectView({
           <Plus size={15} /> Task
         </button>
         <button type="button" className="btn inline-flex items-center gap-1.5" onClick={onNewPage}>
-          <Plus size={15} /> Appunto
+          <Plus size={15} /> {t('Appunto')}
         </button>
       </div>
 
@@ -203,22 +204,22 @@ export function ProjectView({
               value={item.id}
               className="z-1 cursor-pointer rounded-lg border-0 bg-transparent px-3 py-1.5 text-[13px] font-medium text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent data-active:text-ink"
             >
-              {item.label} <span className="text-faint tabular-nums">{counts[item.id]}</span>
+              {t(item.label)} <span className="text-faint tabular-nums">{counts[item.id]}</span>
             </Tabs.Tab>
           ))}
         </Tabs.List>
         <input
           type="search"
           className="w-auto min-w-48 flex-1"
-          placeholder="Filtra per parola"
-          aria-label="Filtra per parola"
+          placeholder={t('Filtra per parola')}
+          aria-label={t('Filtra per parola')}
           value={query}
           onChange={(event) => onFilter({ query: event.target.value })}
         />
       </div>
 
       {tab === 'board' && project && board && (
-        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Board del progetto">
+        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={t('Board del progetto')}>
           {project.boards.length > 1 &&
             project.boards.map((item) => (
               <Chip key={item.id} active={item === board} onClick={() => onBoard(item.id)}>
@@ -233,27 +234,27 @@ export function ProjectView({
             className="btn btn--ghost inline-flex items-center gap-1.5 py-1 text-[12.5px]"
             onClick={() => onEditBoard(board)}
           >
-            <Columns3 size={14} /> Modifica colonne
+            <Columns3 size={14} /> {t('Modifica colonne')}
           </button>
           <button
             type="button"
             className="btn btn--ghost inline-flex items-center gap-1.5 py-1 text-[12.5px]"
             onClick={() => onEditBoard(null)}
           >
-            <Plus size={14} /> Nuova board
+            <Plus size={14} /> {t('Nuova board')}
           </button>
         </div>
       )}
       {tab === 'board' && !project && workspace.projects.length > 0 && (
         <p className="m-0 mb-3 text-[12.5px] text-faint">
           {everything
-            ? 'Qui i task di tutte le board, raggruppati per tipo. Per cambiare le colonne apri un progetto.'
-            : 'Per avere colonne su misura, sposta i task in un progetto.'}
+            ? t('Qui i task di tutte le board, raggruppati per tipo. Per cambiare le colonne apri un progetto.')
+            : t('Per avere colonne su misura, sposta i task in un progetto.')}
         </p>
       )}
 
       {people.length > 0 && (tab === 'all' || tab === 'board') && (
-        <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filtra per persona">
+        <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label={t('Filtra per persona')}>
           {people.map((name) => (
             <Chip key={name} active={name === activePerson} onClick={() => onFilter({ person: name === activePerson ? null : name })}>
               {name}
@@ -289,11 +290,11 @@ export function ProjectView({
           />
         ) : listed.length === 0 ? (
           <div className="empty">
-            <div className="empty__title">{query || activePerson ? 'Nessun risultato' : 'Qui non c’è ancora niente'}</div>
-            <p>{query || activePerson ? 'Prova con altre parole o togli un filtro.' : 'Crea un task, un appunto o avvia una registrazione.'}</p>
+            <div className="empty__title">{query || activePerson ? t('Nessun risultato') : t('Qui non c’è ancora niente')}</div>
+            <p>{query || activePerson ? t('Prova con altre parole o togli un filtro.') : t('Crea un task, un appunto o avvia una registrazione.')}</p>
             {tab === 'recordings' && !query && (
               <button type="button" className="btn btn--primary" onClick={onNewRecording}>
-                Nuova registrazione
+                {t('Nuova registrazione')}
               </button>
             )}
           </div>
@@ -312,7 +313,7 @@ export function ProjectView({
 }
 
 const ICON = { task: SquareKanban, page: FileText, recording: Mic }
-const KIND = { task: 'Task', page: 'Appunto', recording: 'Registrazione' }
+const KIND = { task: 'Task', page: msg('Appunto'), recording: msg('Registrazione') }
 
 function Row({ entry, project, onOpen }: { entry: Entry; project?: string; onOpen: () => void }): React.JSX.Element {
   const Icon = ICON[entry.kind]
@@ -323,8 +324,8 @@ function Row({ entry, project, onOpen }: { entry: Entry; project?: string; onOpe
       onClick={onOpen}
       className="flex w-full cursor-pointer items-start gap-3 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <span title={KIND[entry.kind]} className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-field text-accent">
-        <Icon size={15} aria-label={KIND[entry.kind]} />
+      <span title={t(KIND[entry.kind])} className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-field text-accent">
+        <Icon size={15} aria-label={t(KIND[entry.kind])} />
       </span>
       <span className="min-w-0 flex-1">
         <span className={cn('block truncate font-medium', closed && 'text-muted line-through')}>{entry.title}</span>

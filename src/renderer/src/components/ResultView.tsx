@@ -6,6 +6,7 @@ import { AudioPlayer } from './AudioPlayer'
 import { Markdown } from './Markdown'
 import { Transcript } from './Transcript'
 import { VoiceNames } from './VoiceNames'
+import { t } from '@shared/i18n'
 import { TaskLinker } from './workspace/TaskLinker'
 
 interface ResultViewProps {
@@ -81,31 +82,31 @@ export function ResultView({
 
   return (
     <>
-      <h1>Riassunto pronto</h1>
+      <h1>{t('Riassunto pronto')}</h1>
       <p className="subtitle">
-        Dai un nome al riassunto, scegli il progetto, collegalo ai task e salva.
+        {t('Dai un nome al riassunto, scegli il progetto, collegalo ai task e salva.')}
       </p>
 
       <div className="card">
         <label className="field">
-          <span>Titolo</span>
+          <span>{t('Titolo')}</span>
           <input
             type="text"
             className="title-input"
             value={title}
-            placeholder="Es. Colloquio con Rossi"
+            placeholder={t('Es. Colloquio con Rossi')}
             onChange={(event) => setTitle(event.target.value)}
           />
         </label>
 
         <label className="field" style={{ marginBottom: creatingFolder ? 10 : 0 }}>
-          <span>Progetto</span>
+          <span>{t('Progetto')}</span>
           <div className="row">
             <select
               value={folderId ?? ''}
               onChange={(event) => setFolderId(event.target.value || null)}
             >
-              <option value="">Senza progetto</option>
+              <option value="">{t('Senza progetto')}</option>
               {folders.map((folder) => (
                 <option key={folder.id} value={folder.id}>
                   {folder.name}
@@ -117,7 +118,7 @@ export function ResultView({
               className="btn"
               onClick={() => setCreatingFolder((value) => !value)}
             >
-              Nuovo
+              {t('Nuovo')}
             </button>
           </div>
         </label>
@@ -128,7 +129,7 @@ export function ResultView({
             <input
               type="text"
               autoFocus
-              placeholder="Nome del nuovo progetto"
+              placeholder={t('Nome del nuovo progetto')}
               value={folderName}
               onChange={(event) => setFolderName(event.target.value)}
               onKeyDown={(event) => {
@@ -137,21 +138,21 @@ export function ResultView({
               }}
             />
             <button type="button" className="btn btn--primary" onClick={() => void confirmNewFolder()}>
-              Crea
+              {t('Crea')}
             </button>
           </div>
         )}
 
         <div className="row row--wrap faint" style={{ marginTop: 16, gap: 14 }}>
-          <span>Durata {formatDuration(result.durationMs)}</span>
-          <span>Lingua {result.language}</span>
+          <span>{t('Durata')} {formatDuration(result.durationMs)}</span>
+          <span>{t('Lingua')} {result.language}</span>
           <span>Whisper {result.models.whisper}</span>
           <span>{result.models.provider ?? 'Ollama'} · {result.models.ollama}</span>
         </div>
       </div>
 
       <div className="card">
-        <h2>Collega ai task</h2>
+        <h2>{t('Collega ai task')}</h2>
         <TaskLinker
           tasks={tasks}
           linked={taskIds}
@@ -167,8 +168,8 @@ export function ResultView({
         {result.userNotes?.trim() ? (
           <div className="card">
             <div className="card__head">
-              <h2>I tuoi appunti</h2>
-              <span className="faint">presi durante la conversazione</span>
+              <h2>{t('I tuoi appunti')}</h2>
+              <span className="faint">{t('presi durante la conversazione')}</span>
             </div>
             <pre className="user-notes">{result.userNotes}</pre>
           </div>
@@ -176,9 +177,9 @@ export function ResultView({
 
       <div className="card">
         <div className="card__head">
-          <h2>Riassunto</h2>
+          <h2>{t('Riassunto')}</h2>
           <button type="button" className="btn btn--ghost" onClick={() => setEditing((v) => !v)}>
-            {editing ? 'Anteprima' : 'Modifica'}
+            {editing ? t('Anteprima') : t('Modifica')}
           </button>
         </div>
         {editing ? (
@@ -194,13 +195,13 @@ export function ResultView({
 
       <div className="card">
         <div className="card__head">
-          <h2>Registrazione e trascrizione ({result.segments.length} interventi)</h2>
+          <h2>{t('Registrazione e trascrizione ({count} interventi)', { count: result.segments.length })}</h2>
           <button
             type="button"
             className="btn btn--ghost"
             onClick={() => setShowTranscript((value) => !value)}
           >
-            {showTranscript ? 'Nascondi trascrizione' : 'Mostra trascrizione'}
+            {showTranscript ? t('Nascondi trascrizione') : t('Mostra trascrizione')}
           </button>
         </div>
 
@@ -208,13 +209,12 @@ export function ResultView({
           <>
             <AudioPlayer player={player} />
             <p className="faint" style={{ marginTop: 10, marginBottom: showTranscript ? 14 : 0 }}>
-              Clicca una battuta per riascoltarla da quel punto. L'audio viene salvato insieme al
-              riassunto.
+              {t("Clicca una battuta per riascoltarla da quel punto. L'audio viene salvato insieme al riassunto.")}
             </p>
           </>
         ) : (
           <p className="faint" style={{ marginTop: 0 }}>
-            L'audio non viene conservato: puoi attivarlo in Impostazioni.
+            {t("L'audio non viene conservato: puoi attivarlo in Impostazioni.")}
           </p>
         )}
 
@@ -245,14 +245,14 @@ export function ResultView({
           onClick={() => onSave({ title, folderId, summary, voiceNames, taskIds, newTasks })}
           disabled={saving}
         >
-          {saving ? 'Salvataggio…' : 'Salva nel progetto'}
+          {saving ? t('Salvataggio…') : t('Salva nel progetto')}
         </button>
         <button type="button" className="btn" onClick={() => onExport(title, summary, false)}>
-          Esporta .md
+          {t('Esporta .md')}
         </button>
         <span className="spacer" />
         <button type="button" className="btn btn--danger" onClick={onDiscard} disabled={saving}>
-          Scarta
+          {t('Scarta')}
         </button>
       </div>
     </>

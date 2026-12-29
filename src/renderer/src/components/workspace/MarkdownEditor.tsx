@@ -14,6 +14,7 @@ import {
 } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 import { minimalSetup } from 'codemirror'
+import { t } from '@shared/i18n'
 import { useEffect, useRef } from 'react'
 
 const style = HighlightStyle.define([
@@ -133,8 +134,8 @@ export function MarkdownEditor({
         decorate(/(?<=^\s*(?:[-*+]|\d+[.)])\s)\[[ xX]\]/g, 'cm-checkbox'),
         checkboxes,
         EditorView.lineWrapping,
-        EditorView.contentAttributes.of({ spellcheck: 'true', 'aria-label': 'Testo della pagina' }),
-        placeholder('Scrivi in Markdown…'),
+        EditorView.contentAttributes.of({ spellcheck: 'true', 'aria-label': t('Testo della pagina') }),
+        placeholder(t('Scrivi in Markdown…')),
         theme,
         EditorView.updateListener.of((update) => {
           if (update.docChanged) change.current(update.state.doc.toString())

@@ -12,6 +12,7 @@ import type {
 import { TEMPLATES, templateById } from '@shared/templates'
 import { LANGUAGES } from '@shared/types'
 import { formatDuration } from '../format'
+import { t } from '@shared/i18n'
 import { Meter } from './Meter'
 
 export interface Blocker {
@@ -75,31 +76,26 @@ export function RecordView({
 
   return (
     <>
-      <h1>Nuova registrazione</h1>
+      <h1>{t('Nuova registrazione')}</h1>
       <p className="subtitle">
-        Scegli la lingua della call, seleziona cosa ascoltare e premi Avvia. Tutto viene elaborato
-        sul tuo computer.
+        {t('Scegli la lingua della call, seleziona cosa ascoltare e premi Avvia. Tutto viene elaborato sul tuo computer.')}
       </p>
 
       {preflight && (
         <div className="banner banner--error">
           <div className="banner__body">
-            <div className="banner__title">L'audio di sistema non arriva</div>
+            <div className="banner__title">{t("L'audio di sistema non arriva")}</div>
             <div className="banner__text">
-              Ho verificato il canale prima di registrare e non ha ricevuto alcun dato, quindi la
-              voce del tuo interlocutore andrebbe persa. {preflight.error}
+              {t('Ho verificato il canale prima di registrare e non ha ricevuto alcun dato, quindi la voce del tuo interlocutore andrebbe persa.')} {preflight.error}
               <br />
               <br />
               {linux ? (
                 <>
-                  Controlla che PipeWire o PulseAudio sia in esecuzione e che l'uscita scelta qui
-                  sotto sia quella su cui senti la call.
+                  {t("Controlla che PipeWire o PulseAudio sia in esecuzione e che l'uscita scelta qui sotto sia quella su cui senti la call.")}
                 </>
               ) : (
                 <>
-                  Attiva <strong>Memodillo</strong> in Impostazioni di Sistema → Privacy e sicurezza
-                  → Registrazione schermo e audio di sistema, poi <strong>riavvia Memodillo</strong>:
-                  quel permesso vale solo dal lancio successivo.
+                  {t('Attiva')} <strong>Memodillo</strong> {t('in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo e audio di sistema, poi')} <strong>{t('riavvia Memodillo')}</strong>{t(': quel permesso vale solo dal lancio successivo.')}
                 </>
               )}
             </div>
@@ -107,18 +103,18 @@ export function RecordView({
               {!linux && (
                 <>
                   <button type="button" className="btn btn--primary" onClick={onOpenScreenSettings}>
-                    Apri impostazioni
+                    {t('Apri impostazioni')}
                   </button>
                   <button type="button" className="btn" onClick={onRestart}>
-                    Riavvia Memodillo
+                    {t('Riavvia Memodillo')}
                   </button>
                 </>
               )}
               <button type="button" className="btn" onClick={onRecordMicOnly}>
-                Registra solo il microfono
+                {t('Registra solo il microfono')}
               </button>
               <button type="button" className="btn btn--ghost" onClick={onDismissPreflight}>
-                Riprova
+                {t('Riprova')}
               </button>
             </div>
           </div>
@@ -140,53 +136,52 @@ export function RecordView({
       ))}
 
       <div className="card">
-        <h2>Lingua della conversazione</h2>
+        <h2>{t('Lingua della conversazione')}</h2>
         <label className="field">
-          <span>Viene usata sia per la trascrizione sia per la lingua del riassunto</span>
+          <span>{t('Viene usata sia per la trascrizione sia per la lingua del riassunto')}</span>
           <select
             value={settings.language}
             onChange={(event) => onPatch({ language: event.target.value })}
           >
             {LANGUAGES.map((language: LanguageOption) => (
               <option key={language.code} value={language.code}>
-                {language.label}
+                {t(language.label)}
               </option>
             ))}
           </select>
         </label>
         {settings.language === 'auto' && (
           <p className="faint" style={{ margin: 0 }}>
-            Il rilevamento automatico è meno preciso su registrazioni brevi. Se conosci la lingua,
-            selezionala.
+            {t('Il rilevamento automatico è meno preciso su registrazioni brevi. Se conosci la lingua, selezionala.')}
           </p>
         )}
       </div>
 
       <div className="card">
-        <h2>Tipo di conversazione</h2>
+        <h2>{t('Tipo di conversazione')}</h2>
         <label className="field" style={{ marginBottom: 8 }}>
-          <span>Decide le sezioni del riassunto</span>
+          <span>{t('Decide le sezioni del riassunto')}</span>
           <select
             value={settings.template}
             onChange={(event) => onPatch({ template: event.target.value })}
           >
             {TEMPLATES.map((template) => (
               <option key={template.id} value={template.id}>
-                {template.label}
+                {t(template.label)}
               </option>
             ))}
           </select>
         </label>
         <p className="faint" style={{ margin: 0 }}>
-          {templateById(settings.template).hint} Sezioni:{' '}
+          {t(templateById(settings.template).hint)} {t('Sezioni:')}{' '}
           {templateById(settings.template)
-            .outline.map((section) => section.heading)
+            .outline.map((section) => t(section.heading))
             .join(' · ')}
         </p>
       </div>
 
       <div className="card">
-        <h2>Cosa ascoltare</h2>
+        <h2>{t('Cosa ascoltare')}</h2>
         <div className="grid-2">
           <label className={`toggle${settings.captureMic ? ' toggle--on' : ''}`}>
             <input
@@ -195,8 +190,8 @@ export function RecordView({
               onChange={(event) => onPatch({ captureMic: event.target.checked })}
             />
             <span>
-              <span className="toggle__label">Microfono</span>
-              <span className="toggle__hint">La tua voce, dal dispositivo di ingresso scelto.</span>
+              <span className="toggle__label">{t('Microfono')}</span>
+              <span className="toggle__hint">{t('La tua voce, dal dispositivo di ingresso scelto.')}</span>
             </span>
           </label>
 
@@ -207,9 +202,9 @@ export function RecordView({
               onChange={(event) => onPatch({ captureSystem: event.target.checked })}
             />
             <span>
-              <span className="toggle__label">Audio di sistema</span>
+              <span className="toggle__label">{t('Audio di sistema')}</span>
               <span className="toggle__hint">
-                La voce del tuo interlocutore, così come la senti tu.
+                {t('La voce del tuo interlocutore, così come la senti tu.')}
               </span>
             </span>
           </label>
@@ -217,31 +212,29 @@ export function RecordView({
 
         {noSource && (
           <p className="banner banner--warn" style={{ marginTop: 14, marginBottom: 0 }}>
-            Seleziona almeno una sorgente audio.
+            {t('Seleziona almeno una sorgente audio.')}
           </p>
         )}
 
         {settings.captureMic && settings.captureSystem && (
           <p className="faint" style={{ marginTop: 14, marginBottom: 0 }}>
-            Con le cuffie le due voci restano su canali separati e vengono attribuite
-            correttamente. Con gli altoparlanti il microfono può captare anche il tuo
-            interlocutore, quindi qualche frase potrebbe risultare doppia.
+            {t('Con le cuffie le due voci restano su canali separati e vengono attribuite correttamente. Con gli altoparlanti il microfono può captare anche il tuo interlocutore, quindi qualche frase potrebbe risultare doppia.')}
           </p>
         )}
 
         {settings.captureMic && (
           <label className="field" style={{ marginTop: 16, marginBottom: 0 }}>
-            <span>Microfono</span>
+            <span>{t('Microfono')}</span>
             <select
               value={settings.micDeviceId}
               onChange={(event) => onPatch({ micDeviceId: event.target.value })}
             >
-              <option value="default">Predefinito di sistema</option>
+              <option value="default">{t('Predefinito di sistema')}</option>
               {microphones
                 .filter((device) => device.deviceId && device.deviceId !== 'default')
                 .map((device) => (
                   <option key={device.deviceId} value={device.deviceId}>
-                    {device.label || 'Microfono senza nome'}
+                    {device.label || t('Microfono senza nome')}
                   </option>
                 ))}
             </select>
@@ -250,12 +243,12 @@ export function RecordView({
 
         {settings.captureSystem && capability?.mode === 'linux-pulse-monitor' && capability.available && (
           <label className="field" style={{ marginTop: 16, marginBottom: 0 }}>
-            <span>Uscita da registrare</span>
+            <span>{t('Uscita da registrare')}</span>
             <select
               value={settings.systemInputDeviceId}
               onChange={(event) => onPatch({ systemInputDeviceId: event.target.value })}
             >
-              <option value="">Uscita audio predefinita</option>
+              <option value="">{t('Uscita audio predefinita')}</option>
               {monitors.map((monitor) => (
                 <option key={monitor.name} value={monitor.name}>
                   {monitor.description}
@@ -264,7 +257,7 @@ export function RecordView({
               {settings.systemInputDeviceId &&
                 !monitors.some((monitor) => monitor.name === settings.systemInputDeviceId) && (
                   <option value={settings.systemInputDeviceId}>
-                    {settings.systemInputDeviceId} (non collegata)
+                    {settings.systemInputDeviceId} {t('(non collegata)')}
                   </option>
                 )}
             </select>
@@ -273,15 +266,15 @@ export function RecordView({
 
         {settings.captureSystem && settings.diarization && (
           <label className="field" style={{ marginTop: 16, marginBottom: 0 }}>
-            <span>Quante persone collegate, oltre a te</span>
+            <span>{t('Quante persone collegate, oltre a te')}</span>
             <select
               value={String(settings.expectedSpeakers)}
               onChange={(event) => onPatch({ expectedSpeakers: Number(event.target.value) })}
             >
-              <option value="1">1 — non distinguere le voci</option>
+              <option value="1">{t('1 — non distinguere le voci')}</option>
               {[2, 3, 4, 5, 6, 7, 8].map((count) => (
                 <option key={count} value={String(count)}>
-                  {count} persone
+                  {t('{count} persone', { count })}
                 </option>
               ))}
             </select>
@@ -297,16 +290,16 @@ export function RecordView({
               (capability.mode === 'linux-pulse-monitor' && capability.available)) && (
               <div className="row row--wrap">
                 <button type="button" className="btn" onClick={onTestSystemAudio} disabled={testing}>
-                  {testing ? 'Test in corso…' : 'Testa audio di sistema'}
+                  {testing ? t('Test in corso…') : t('Testa audio di sistema')}
                 </button>
                 {systemAudioTest && (
                   <span className="pill">
                     <span className={`dot ${systemAudioTest.ok ? 'dot--ok' : 'dot--bad'}`} />
                     {systemAudioTest.ok
                       ? systemAudioTest.peak > 0.005
-                        ? 'Audio rilevato'
-                        : 'Collegato, ma silenzioso — fai suonare qualcosa e riprova'
-                      : (systemAudioTest.error ?? 'Nessun audio')}
+                        ? t('Audio rilevato')
+                        : t('Collegato, ma silenzioso — fai suonare qualcosa e riprova')
+                      : (systemAudioTest.error ?? t('Nessun audio'))}
                   </span>
                 )}
               </div>
@@ -317,18 +310,18 @@ export function RecordView({
 
       <div className="card">
         <div className="card__head">
-          <h2>Modelli locali</h2>
-          <span className="faint">Nessun dato lascia il computer</span>
+          <h2>{t('Modelli locali')}</h2>
+          <span className="faint">{t('Nessun dato lascia il computer')}</span>
         </div>
         <div className="grid-2">
           <label className="field" style={{ marginBottom: 0 }}>
-            <span>Trascrizione (whisper.cpp)</span>
+            <span>{t('Trascrizione (whisper.cpp)')}</span>
             <select
               value={settings.whisperModel}
               onChange={(event) => onPatch({ whisperModel: event.target.value })}
               disabled={installedModels.length === 0}
             >
-              {installedModels.length === 0 && <option value="">Nessun modello scaricato</option>}
+              {installedModels.length === 0 && <option value="">{t('Nessun modello scaricato')}</option>}
               {installedModels.map((model) => (
                 <option key={model.name} value={model.name}>
                   {model.label}
@@ -337,13 +330,13 @@ export function RecordView({
             </select>
           </label>
           <label className="field" style={{ marginBottom: 0 }}>
-            <span>Riassunto con</span>
+            <span>{t('Riassunto con')}</span>
             <select value={summaryProviderId} onChange={(event) => onSummaryProvider(event.target.value)}>
               {providers.map((provider) => (
                 <option key={provider.id} value={provider.id}>
                   {provider.name}
                   {provider.model ? ` · ${provider.model}` : ''}
-                  {provider.remote ? ' (in rete)' : ''}
+                  {provider.remote ? t(' (in rete)') : ''}
                 </option>
               ))}
             </select>
@@ -352,8 +345,8 @@ export function RecordView({
             const chosen = providers.find((provider) => provider.id === summaryProviderId)
             return chosen?.remote ? (
               <p className="faint" style={{ gridColumn: '1 / -1', margin: 0 }}>
-                Con "{chosen.name}" la trascrizione e i tuoi appunti vengono inviati a{' '}
-                <strong>{chosen.destination}</strong> per scrivere il riassunto.
+                {t('Con "{name}" la trascrizione e i tuoi appunti vengono inviati a', { name: chosen.name })}{' '}
+                <strong>{chosen.destination}</strong> {t('per scrivere il riassunto.')}
               </p>
             ) : null
           })()}
@@ -363,7 +356,7 @@ export function RecordView({
       <div className="row" style={{ marginTop: 22 }}>
         <button type="button" className="btn btn--record" onClick={onStart} disabled={!canStart}>
           <span className="rec-badge__dot" style={{ background: '#fff', animation: 'none' }} />
-          {starting ? 'Avvio…' : 'Avvia ascolto'}
+          {starting ? t('Avvio…') : t('Avvia ascolto')}
         </button>
       </div>
     </>
@@ -429,27 +422,25 @@ export function RecordingView({
     <>
       <span className="rec-badge">
         {!paused && <span className="rec-badge__dot" />}
-        {paused ? 'In pausa' : 'Registrazione in corso'}
+        {paused ? t('In pausa') : t('Registrazione in corso')}
       </span>
       <div className="timer">{formatDuration(elapsedMs)}</div>
       <p className="subtitle">
-        Premi Stop quando hai finito: la trascrizione e il riassunto partono subito dopo.
+        {t('Premi Stop quando hai finito: la trascrizione e il riassunto partono subito dopo.')}
       </p>
 
       {deadChannels.length > 0 && (
         <div className="banner banner--error">
           <div className="banner__body">
             <div className="banner__title">
-              Il canale "{deadChannels.join('" e "')}" non sta ricevendo nulla
+              {t('Il canale "{names}" non sta ricevendo nulla', { names: deadChannels.join(t('" e "')) })}
             </div>
             <div className="banner__text">
-              Quella voce non finirà nel riassunto. Se si tratta dell'audio di sistema manca il
-              permesso di registrazione schermo: ferma la registrazione, concedilo e riavvia
-              Memodillo.
+              {t("Quella voce non finirà nel riassunto. Se si tratta dell'audio di sistema manca il permesso di registrazione schermo: ferma la registrazione, concedilo e riavvia Memodillo.")}
             </div>
             <div className="row" style={{ marginTop: 10 }}>
               <button type="button" className="btn" onClick={onOpenScreenSettings}>
-                Apri impostazioni
+                {t('Apri impostazioni')}
               </button>
             </div>
           </div>
@@ -459,7 +450,7 @@ export function RecordingView({
       {warnings.map((warning) => (
         <div key={warning} className="banner banner--warn">
           <div className="banner__body">
-            <div className="banner__title">Attenzione</div>
+            <div className="banner__title">{t('Attenzione')}</div>
             <div className="banner__text">{warning}</div>
           </div>
         </div>
@@ -467,17 +458,17 @@ export function RecordingView({
 
       <div className="card">
         <div className="card__head">
-          <h2>I tuoi appunti</h2>
+          <h2>{t('I tuoi appunti')}</h2>
           <span className="faint">
-            {notes.trim() ? `${notes.trim().split(/\s+/).length} parole` : 'facoltativi'}
+            {notes.trim() ? t('{length} parole', { length: notes.trim().split(/\s+/).length }) : t('facoltativi')}
           </span>
         </div>
         <textarea
           value={notes}
           onChange={(event) => onNotesChange(event.target.value)}
           placeholder={
-            'Scrivi liberamente mentre si parla: due parole, un nome, una decisione.\n' +
-            'Il riassunto partirà da qui e completerà ogni punto con la trascrizione.'
+            t('Scrivi liberamente mentre si parla: due parole, un nome, una decisione.\n') +
+            t('Il riassunto partirà da qui e completerà ogni punto con la trascrizione.')
           }
           style={{ minHeight: 190, fontFamily: 'inherit', fontSize: '14px' }}
         />
@@ -486,7 +477,7 @@ export function RecordingView({
       {liveEnabled && <LiveTranscript segments={liveSegments} status={liveStatus} labels={labels} />}
 
       <div className="card">
-        <h2>Livelli in ingresso</h2>
+        <h2>{t('Livelli in ingresso')}</h2>
         {captureMic && (
           <Meter
             label={labels.me}
@@ -504,27 +495,26 @@ export function RecordingView({
           />
         )}
         <p className="faint" style={{ marginBottom: 0 }}>
-          Se una barra resta ferma, quel canale non sta ricevendo nulla e resterà vuoto nel
-          riassunto.
+          {t('Se una barra resta ferma, quel canale non sta ricevendo nulla e resterà vuoto nel riassunto.')}
         </p>
       </div>
 
       <div className="row" style={{ marginTop: 22 }}>
         <button type="button" className="btn btn--stop" onClick={onStop} disabled={stopping}>
-          {stopping ? 'Chiusura…' : 'Stop e riassumi'}
+          {stopping ? t('Chiusura…') : t('Stop e riassumi')}
         </button>
         {paused ? (
           <button type="button" className="btn btn--lg" onClick={onResume} disabled={stopping}>
-            Riprendi
+            {t('Riprendi')}
           </button>
         ) : (
           <button type="button" className="btn btn--lg" onClick={onPause} disabled={stopping}>
-            Pausa
+            {t('Pausa')}
           </button>
         )}
         <span className="spacer" />
         <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={stopping}>
-          Annulla e scarta
+          {t('Annulla e scarta')}
         </button>
       </div>
     </>
@@ -534,7 +524,7 @@ export function RecordingView({
 /** Distinguishes a channel that is silent from one that sends nothing at all. */
 function hintFor(seen: boolean, receiving: boolean): string | undefined {
   if (seen) return undefined
-  return receiving ? 'collegato, in attesa di voce…' : 'nessun dato in arrivo'
+  return receiving ? t('collegato, in attesa di voce…') : t('nessun dato in arrivo')
 }
 
 function LiveTranscript({
@@ -574,17 +564,17 @@ function LiveTranscript({
     <div className="card">
       <div className="card__head">
         <h2>
-          Trascrizione in diretta <span className="pill">Sperimentale</span>
+          {t('Trascrizione in diretta')} <span className="pill">{t('Sperimentale')}</span>
         </h2>
         <span className="pill">
           <span className={`dot ${dot}`} />
           {status?.state === 'ready'
-            ? 'Attiva'
+            ? t('Attiva|stato')
             : status?.state === 'lagging'
-              ? 'In ritardo'
+              ? t('In ritardo')
               : status?.state === 'error'
-                ? 'Interrotta'
-                : 'Avvio…'}
+                ? t('Interrotta')
+                : t('Avvio…')}
         </span>
       </div>
       {status && status.state !== 'ready' && (
@@ -602,7 +592,7 @@ function LiveTranscript({
       >
         {turns.length === 0 ? (
           <p className="faint" style={{ margin: 0 }}>
-            Le battute compaiono qui con qualche secondo di ritardo.
+            {t('Le battute compaiono qui con qualche secondo di ritardo.')}
           </p>
         ) : (
           turns.map((turn) => (

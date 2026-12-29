@@ -1,3 +1,4 @@
+import { t } from '@shared/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export interface AudioPlayer {
@@ -47,7 +48,7 @@ export function useAudioPlayer(src: string | null): AudioPlayer {
     const onPlay = (): void => setPlaying(true)
     const onPause = (): void => setPlaying(false)
     const onEnded = (): void => setPlaying(false)
-    const onError = (): void => setError('Impossibile riprodurre la registrazione.')
+    const onError = (): void => setError(t('Impossibile riprodurre la registrazione.'))
 
     element.addEventListener('timeupdate', onTime)
     element.addEventListener('loadedmetadata', onDuration)
@@ -79,7 +80,7 @@ export function useAudioPlayer(src: string | null): AudioPlayer {
   const toggle = useCallback(() => {
     const element = ref.current
     if (!element) return
-    if (element.paused) void element.play().catch(() => setError('Riproduzione non riuscita.'))
+    if (element.paused) void element.play().catch(() => setError(t('Riproduzione non riuscita.')))
     else element.pause()
   }, [])
 

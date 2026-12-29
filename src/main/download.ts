@@ -1,6 +1,7 @@
 import { createWriteStream } from 'node:fs'
 import { rename, unlink } from 'node:fs/promises'
 import { Readable } from 'node:stream'
+import { t } from '@shared/i18n'
 import { pipeline } from 'node:stream/promises'
 
 export interface DownloadReport {
@@ -22,7 +23,7 @@ export async function downloadFile(
   try {
     const response = await fetch(url, { signal })
     if (!response.ok || !response.body) {
-      throw new Error(`Download fallito (HTTP ${response.status}).`)
+      throw new Error(t('Download fallito (HTTP {status}).', { status: response.status }))
     }
 
     const totalBytes = Number(response.headers.get('content-length') ?? 0)

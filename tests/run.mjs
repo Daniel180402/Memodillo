@@ -27,7 +27,7 @@ await build({
   logLevel: 'warning'
 })
 
-const files = ['unit.test.mjs', 'vault.test.mjs']
+const files = ['unit.test.mjs', 'vault.test.mjs', 'language.test.mjs']
 if (process.argv.includes('--integration')) files.push('integration.test.mjs')
 
 let failed = 0

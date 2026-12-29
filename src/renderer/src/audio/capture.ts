@@ -1,4 +1,5 @@
 import type { SpeakerId } from '@shared/types'
+import { t } from '@shared/i18n'
 import { SAMPLE_RATE } from '@shared/types'
 
 /**
@@ -125,7 +126,7 @@ export async function startCapture(options: CaptureOptions): Promise<CaptureHand
       }
       attach(await navigator.mediaDevices.getUserMedia({ audio: constraints }), 'me')
     } catch (error) {
-      options.onWarning(`Microfono non disponibile: ${describe(error)}`)
+      options.onWarning(t('Microfono non disponibile: {v1}', { v1: describe(error) }))
     }
   }
 
@@ -135,11 +136,11 @@ export async function startCapture(options: CaptureOptions): Promise<CaptureHand
       // Only the loopback audio is wanted; the screen frames are dropped at once.
       for (const track of display.getVideoTracks()) track.stop()
       if (display.getAudioTracks().length === 0) {
-        throw new Error('la sorgente selezionata non fornisce audio di sistema')
+        throw new Error(t('la sorgente selezionata non fornisce audio di sistema'))
       }
       attach(new MediaStream(display.getAudioTracks()), 'them')
     } catch (error) {
-      options.onWarning(`Audio di sistema non disponibile: ${describe(error)}`)
+      options.onWarning(t('Audio di sistema non disponibile: {v1}', { v1: describe(error) }))
     }
   }
 
@@ -162,8 +163,8 @@ export async function startCapture(options: CaptureOptions): Promise<CaptureHand
 
 function describe(error: unknown): string {
   if (error instanceof DOMException) {
-    if (error.name === 'NotAllowedError') return 'permesso negato'
-    if (error.name === 'NotFoundError') return 'nessun dispositivo trovato'
+    if (error.name === 'NotAllowedError') return t('permesso negato')
+    if (error.name === 'NotFoundError') return t('nessun dispositivo trovato')
     return error.message || error.name
   }
   return error instanceof Error ? error.message : String(error)

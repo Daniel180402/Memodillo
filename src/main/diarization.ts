@@ -6,6 +6,7 @@ import { utilityProcess } from 'electron'
 import { downloadFile } from './download'
 import { logLine } from './log'
 import { modelsDir } from './paths'
+import { t } from '@shared/i18n'
 import type { DiarizeRequest, DiarizeResponse } from './workers/diarize'
 
 interface ModelSpec {
@@ -202,12 +203,12 @@ function runWorker(request: DiarizeRequest, signal?: AbortSignal): Promise<Diari
     })
 
     function onAbort(): void {
-      finish({ ok: false, error: 'Diarizzazione annullata.' })
+      finish({ ok: false, error: t('Diarizzazione annullata.') })
     }
     signal?.addEventListener('abort', onAbort, { once: true })
 
     child.on('message', (message: DiarizeResponse) => finish(message))
-    child.on('exit', (code) => finish({ ok: false, error: `Processo terminato (${code}).` }))
+    child.on('exit', (code) => finish({ ok: false, error: t('Processo terminato ({code}).', { code }) }))
     child.postMessage(request)
   })
 }

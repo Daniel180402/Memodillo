@@ -2,6 +2,7 @@
  * Whether a summary provider sends the transcript off this computer, and where.
  * Dependency-free so the test runner can bundle it.
  */
+import { t } from '@shared/i18n'
 import type { ProviderConfig } from '@shared/types'
 
 export function hostOf(baseUrl: string): string {
@@ -26,7 +27,7 @@ export function isRemote(provider: Pick<ProviderConfig, 'kind' | 'baseUrl' | 'mo
 
 export function destinationOf(provider: Pick<ProviderConfig, 'kind' | 'baseUrl' | 'model'>): string {
   if (provider.kind === 'anthropic') return 'api.anthropic.com'
-  if (provider.kind === 'claude-code') return 'Anthropic, tramite Claude Code'
+  if (provider.kind === 'claude-code') return t('Anthropic, tramite Claude Code')
   if (provider.kind === 'ollama' && /:cloud$|-cloud$/.test(provider.model)) return 'ollama.com'
   return hostOf(provider.baseUrl)
 }

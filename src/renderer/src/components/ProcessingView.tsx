@@ -1,3 +1,4 @@
+import { t } from '@shared/i18n'
 import type { ProcessProgress, Settings, SpeakerId } from '@shared/types'
 
 interface ProcessingViewProps {
@@ -25,16 +26,16 @@ export function ProcessingView({
   onBack
 }: ProcessingViewProps): React.JSX.Element {
   const stages: Array<{ key: StageKey; label: string }> = [
-    { key: 'preparing', label: 'Preparazione dei canali audio' },
+    { key: 'preparing', label: t('Preparazione dei canali audio') },
     ...channels.map((speaker) => ({
       key: (speaker === 'me' ? 'transcribing-me' : 'transcribing-them') as StageKey,
-      label: `Trascrizione di "${labels[speaker]}"`
+      label: t('Trascrizione di "{v1}"', { v1: labels[speaker] })
     })),
     ...(diarizing
-      ? [{ key: 'identifying-voices' as StageKey, label: 'Riconoscimento degli interlocutori' }]
+      ? [{ key: 'identifying-voices' as StageKey, label: t('Riconoscimento degli interlocutori') }]
       : []),
-    { key: 'merging', label: 'Ricostruzione del dialogo' },
-    { key: 'summarizing', label: 'Riassunto' }
+    { key: 'merging', label: t('Ricostruzione del dialogo') },
+    { key: 'summarizing', label: t('Riassunto') }
   ]
 
   const currentIndex = progress
@@ -46,19 +47,19 @@ export function ProcessingView({
   if (error) {
     return (
       <>
-        <h1>Elaborazione interrotta</h1>
+        <h1>{t('Elaborazione interrotta')}</h1>
         <div className="banner banner--error">
           <div className="banner__body">
-            <div className="banner__title">Non è stato possibile completare il riassunto</div>
+            <div className="banner__title">{t('Non è stato possibile completare il riassunto')}</div>
             <div className="banner__text">{error}</div>
           </div>
         </div>
         <div className="row" style={{ marginTop: 18 }}>
           <button type="button" className="btn btn--primary" onClick={onRetry}>
-            Riprova
+            {t('Riprova')}
           </button>
           <button type="button" className="btn" onClick={onBack}>
-            Rinuncia al riassunto
+            {t('Rinuncia al riassunto')}
           </button>
         </div>
       </>
@@ -67,9 +68,9 @@ export function ProcessingView({
 
   return (
     <>
-      <h1>Elaborazione in corso</h1>
+      <h1>{t('Elaborazione in corso')}</h1>
       <p className="subtitle">
-        {progress?.message || 'Avvio…'} Puoi lasciare la finestra aperta: tutto gira in locale.
+        {progress?.message || t('Avvio…')} {t('Puoi lasciare la finestra aperta: tutto gira in locale.')}
       </p>
 
       <div className="card">
@@ -98,14 +99,14 @@ export function ProcessingView({
 
       {progress?.partialSummary ? (
         <div className="card">
-          <h2>Riassunto in scrittura</h2>
+          <h2>{t('Riassunto in scrittura')}</h2>
           <div className="stream-preview">{progress.partialSummary}</div>
         </div>
       ) : null}
 
       <div className="row" style={{ marginTop: 18 }}>
         <button type="button" className="btn btn--ghost" onClick={onCancel}>
-          Annulla elaborazione
+          {t('Annulla elaborazione')}
         </button>
       </div>
     </>

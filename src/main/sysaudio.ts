@@ -12,6 +12,7 @@ import {
   parseMonitorsJson,
   parseMonitorsShort
 } from './pulse'
+import { t } from '@shared/i18n'
 import { getSettings } from './store'
 
 const run = promisify(execFile)
@@ -47,7 +48,7 @@ export function capability(): SystemAudioCapability {
         available: false,
         permission: 'not-required',
         detail:
-          'Helper nativo non compilato. Esegui "npm run native:mac", oppure usa un dispositivo di ingresso virtuale come BlackHole.'
+          t('Helper nativo non compilato. Esegui "npm run native:mac", oppure usa un dispositivo di ingresso virtuale come BlackHole.')
       }
     }
     const permission = screenPermission()
@@ -57,8 +58,8 @@ export function capability(): SystemAudioCapability {
       permission,
       detail:
         permission === 'granted'
-          ? "Cattura diretta dell'audio di sistema, nessun driver aggiuntivo."
-          : 'Serve il permesso "Registrazione schermo e audio di sistema" per sentire il tuo interlocutore.'
+          ? t("Cattura diretta dell'audio di sistema, nessun driver aggiuntivo.")
+          : t('Serve il permesso "Registrazione schermo e audio di sistema" per sentire il tuo interlocutore.')
     }
   }
 
@@ -67,7 +68,7 @@ export function capability(): SystemAudioCapability {
       mode: 'windows-loopback',
       available: true,
       permission: 'not-required',
-      detail: "Cattura diretta dell'audio di sistema tramite loopback di Windows."
+      detail: t("Cattura diretta dell'audio di sistema tramite loopback di Windows.")
     }
   }
 
@@ -79,7 +80,7 @@ export function capability(): SystemAudioCapability {
         available: true,
         permission: 'not-required',
         detail:
-          "Cattura diretta dell'audio di sistema dal monitor dell'uscita audio (PulseAudio/PipeWire)."
+          t("Cattura diretta dell'audio di sistema dal monitor dell'uscita audio (PulseAudio/PipeWire).")
       }
     }
     return {
@@ -87,7 +88,7 @@ export function capability(): SystemAudioCapability {
       available: false,
       permission: 'not-required',
       detail:
-        'Manca "parec": installa il pacchetto libpulse (o pulseaudio-utils) per catturare l\'audio di sistema.'
+        t('Manca "parec": installa il pacchetto libpulse (o pulseaudio-utils) per catturare l\'audio di sistema.')
     }
   }
 
@@ -96,7 +97,7 @@ export function capability(): SystemAudioCapability {
     available: true,
     permission: 'not-required',
     detail:
-      'Su questa piattaforma seleziona un dispositivo di ingresso che rispecchi l\'uscita audio (es. un monitor PulseAudio).'
+      t("Su questa piattaforma seleziona un dispositivo di ingresso che rispecchi l'uscita audio (es. un monitor PulseAudio).")
   }
 }
 
@@ -165,7 +166,7 @@ interface SystemAudioHandlers {
 export function startMacSystemAudio(handlers: SystemAudioHandlers): SystemAudioStream {
   const helper = helperPath()
   if (!helper) {
-    handlers.onError('Helper audio di sistema non trovato.')
+    handlers.onError(t('Helper audio di sistema non trovato.'))
     return { stop: () => undefined }
   }
 
@@ -189,7 +190,7 @@ export function startLinuxSystemAudio(
 ): SystemAudioStream {
   const parec = findExecutable('parec')
   if (!parec) {
-    handlers.onError('"parec" non trovato: installa libpulse (o pulseaudio-utils).')
+    handlers.onError(t('"parec" non trovato: installa libpulse (o pulseaudio-utils).'))
     return { stop: () => undefined }
   }
   return startPcmProcess(parec, parecArgs(device), handlers, {
@@ -197,7 +198,7 @@ export function startLinuxSystemAudio(
     readyOnFirstData: true,
     describeError: (message) =>
       /No such entity|non-existent|Stream error/i.test(message)
-        ? `Sorgente audio "${device}" non trovata: sceglila di nuovo prima di registrare.`
+        ? t('Sorgente audio "{device}" non trovata: sceglila di nuovo prima di registrare.', { device })
         : message
   })
 }
@@ -206,7 +207,7 @@ export function startLinuxSystemAudio(
 export function startSystemAudio(handlers: SystemAudioHandlers, device: string): SystemAudioStream {
   if (process.platform === 'darwin') return startMacSystemAudio(handlers)
   if (process.platform === 'linux') return startLinuxSystemAudio(handlers, device || DEFAULT_MONITOR)
-  handlers.onError('Cattura nativa dell\'audio di sistema non disponibile su questa piattaforma.')
+  handlers.onError(t("Cattura nativa dell'audio di sistema non disponibile su questa piattaforma."))
   return { stop: () => undefined }
 }
 
@@ -265,7 +266,7 @@ function startPcmProcess(
     child = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'] })
     logLine('sysaudio', `cattura avviata (pid ${child.pid}): ${command} ${args.join(' ')}`)
   } catch (error) {
-    const message = `Avvio cattura fallito: ${(error as Error).message}`
+    const message = t('Avvio cattura fallito: {message}', { message: (error as Error).message })
     logLine('sysaudio', message)
     handlers.onError(message)
     return { stop: () => undefined }
@@ -299,7 +300,7 @@ function startPcmProcess(
     }
   })
 
-  child.on('error', (error) => handlers.onError(`Cattura audio: ${error.message}`))
+  child.on('error', (error) => handlers.onError(t('Cattura audio: {message}', { message: error.message })))
 
   child.on('exit', (code) => {
     logLine('sysaudio', `cattura terminata con codice ${code ?? 'sconosciuto'}`)
@@ -308,8 +309,8 @@ function startPcmProcess(
     const detail = options.describeError(stderrTail.trim())
     handlers.onError(
       ready
-        ? `La cattura dell'audio di sistema si è interrotta (codice ${code ?? 'sconosciuto'}). ${detail}`.trim()
-        : `Cattura audio terminata (codice ${code ?? 'sconosciuto'}). ${detail}`.trim()
+        ? t("La cattura dell'audio di sistema si è interrotta (codice {v1}). {detail}", { v1: code ?? 'sconosciuto', detail }).trim()
+        : t('Cattura audio terminata (codice {v1}). {detail}', { v1: code ?? 'sconosciuto', detail }).trim()
     )
   })
 
@@ -326,7 +327,7 @@ function startPcmProcess(
 /** Turns the raw TCC failure into something a user can act on. */
 function describeHelperError(message: string): string {
   if (/TCC|permiss|rifiutat|declined/i.test(message)) {
-    return 'Permesso negato: attiva Memodillo in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo e audio di sistema, poi riavvia l\'app.'
+    return t("Permesso negato: attiva Memodillo in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo e audio di sistema, poi riavvia l'app.")
   }
   return message
 }

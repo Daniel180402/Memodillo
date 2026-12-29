@@ -1,3 +1,5 @@
+import { msg } from './i18n'
+
 export interface SummaryTemplate {
   id: string
   label: string
@@ -15,72 +17,72 @@ export interface SummaryTemplate {
 export const TEMPLATES: SummaryTemplate[] = [
   {
     id: 'riunione',
-    label: 'Riunione',
-    hint: 'Verbale generico, adatto alla maggior parte delle call di lavoro.',
+    label: msg('Riunione'),
+    hint: msg('Verbale generico, adatto alla maggior parte delle call di lavoro.'),
     outline: [
-      { heading: 'Sintesi', guidance: 'Da tre a cinque frasi su di cosa si è parlato e come è finita.' },
-      { heading: 'Punti chiave', guidance: 'I temi affrontati, con il dettaglio che conta.' },
-      { heading: 'Decisioni', guidance: 'Cosa è stato deciso o concordato.' },
-      { heading: 'Azioni da fare', guidance: 'Elenco con responsabile e scadenza quando emergono.' },
-      { heading: 'Domande aperte', guidance: 'Questioni rimaste in sospeso.' },
-      { heading: 'Dettagli rilevanti', guidance: 'Numeri, nomi, strumenti, riferimenti citati.' }
+      { heading: msg('Sintesi'), guidance: msg('Da tre a cinque frasi su di cosa si è parlato e come è finita.') },
+      { heading: msg('Punti chiave'), guidance: msg('I temi affrontati, con il dettaglio che conta.') },
+      { heading: msg('Decisioni'), guidance: msg('Cosa è stato deciso o concordato.') },
+      { heading: msg('Azioni da fare'), guidance: msg('Elenco con responsabile e scadenza quando emergono.') },
+      { heading: msg('Domande aperte'), guidance: msg('Questioni rimaste in sospeso.') },
+      { heading: msg('Dettagli rilevanti'), guidance: msg('Numeri, nomi, strumenti, riferimenti citati.') }
     ]
   },
   {
     id: 'formazione',
-    label: 'Formazione o demo',
-    hint: 'Qualcuno spiega uno strumento o una procedura: privilegia i passaggi operativi.',
+    label: msg('Formazione o demo'),
+    hint: msg('Qualcuno spiega uno strumento o una procedura: privilegia i passaggi operativi.'),
     outline: [
-      { heading: 'Sintesi', guidance: 'Cosa è stato insegnato o mostrato, in poche frasi.' },
-      { heading: 'Argomenti trattati', guidance: 'Gli argomenti in ordine, con le nozioni che servono.' },
+      { heading: msg('Sintesi'), guidance: msg('Cosa è stato insegnato o mostrato, in poche frasi.') },
+      { heading: msg('Argomenti trattati'), guidance: msg('Gli argomenti in ordine, con le nozioni che servono.') },
       {
-        heading: 'Procedure passo per passo',
+        heading: msg('Procedure passo per passo'),
         guidance:
-          "Le sequenze operative mostrate, nell'ordine esatto in cui vanno eseguite."
+          msg("Le sequenze operative mostrate, nell'ordine esatto in cui vanno eseguite.")
       },
-      { heading: 'Da ricordare', guidance: 'Avvertenze, scorciatoie, errori da evitare citati durante la spiegazione.' },
-      { heading: 'Domande rimaste aperte', guidance: 'Dubbi sollevati e non risolti.' },
-      { heading: 'Azioni da fare', guidance: 'Cosa provare o configurare dopo, con il responsabile.' }
+      { heading: msg('Da ricordare'), guidance: msg('Avvertenze, scorciatoie, errori da evitare citati durante la spiegazione.') },
+      { heading: msg('Domande rimaste aperte'), guidance: msg('Dubbi sollevati e non risolti.') },
+      { heading: msg('Azioni da fare'), guidance: msg('Cosa provare o configurare dopo, con il responsabile.') }
     ]
   },
   {
     id: 'colloquio',
-    label: 'Colloquio',
-    hint: 'Selezione di un candidato: esperienza, motivazione, condizioni.',
+    label: msg('Colloquio'),
+    hint: msg('Selezione di un candidato: esperienza, motivazione, condizioni.'),
     outline: [
-      { heading: 'Sintesi', guidance: 'Impressione complessiva e come si è concluso il colloquio.' },
-      { heading: 'Percorso ed esperienza', guidance: 'Cosa ha fatto finora il candidato, nelle sue parole.' },
-      { heading: 'Competenze emerse', guidance: 'Capacità dimostrate o dichiarate, con gli esempi portati.' },
-      { heading: 'Motivazione e aspettative', guidance: 'Perché è interessato e cosa cerca.' },
-      { heading: 'Condizioni discusse', guidance: 'Inquadramento, compenso, disponibilità, sede.' },
-      { heading: 'Punti di attenzione', guidance: 'Perplessità o aspetti da verificare, senza inventarne.' },
-      { heading: 'Prossimi passi', guidance: 'Cosa è stato concordato, con scadenza e responsabile.' }
+      { heading: msg('Sintesi'), guidance: msg('Impressione complessiva e come si è concluso il colloquio.') },
+      { heading: msg('Percorso ed esperienza'), guidance: msg('Cosa ha fatto finora il candidato, nelle sue parole.') },
+      { heading: msg('Competenze emerse'), guidance: msg('Capacità dimostrate o dichiarate, con gli esempi portati.') },
+      { heading: msg('Motivazione e aspettative'), guidance: msg('Perché è interessato e cosa cerca.') },
+      { heading: msg('Condizioni discusse'), guidance: msg('Inquadramento, compenso, disponibilità, sede.') },
+      { heading: msg('Punti di attenzione'), guidance: msg('Perplessità o aspetti da verificare, senza inventarne.') },
+      { heading: msg('Prossimi passi'), guidance: msg('Cosa è stato concordato, con scadenza e responsabile.') }
     ]
   },
   {
     id: 'uno-a-uno',
-    label: 'Uno a uno',
-    hint: 'Allineamento con una persona del team.',
+    label: msg('Uno a uno'),
+    hint: msg('Allineamento con una persona del team.'),
     outline: [
-      { heading: 'Sintesi', guidance: 'Il senso generale della conversazione.' },
-      { heading: 'Come sta andando', guidance: 'Stato del lavoro e del morale, per come è emerso.' },
-      { heading: 'Ostacoli', guidance: 'Cosa sta rallentando o bloccando.' },
-      { heading: 'Feedback scambiato', guidance: 'Riscontri dati e ricevuti.' },
-      { heading: 'Impegni presi', guidance: 'Chi fa cosa, entro quando.' },
-      { heading: 'Da riprendere la prossima volta', guidance: 'Temi rimandati.' }
+      { heading: msg('Sintesi'), guidance: msg('Il senso generale della conversazione.') },
+      { heading: msg('Come sta andando'), guidance: msg('Stato del lavoro e del morale, per come è emerso.') },
+      { heading: msg('Ostacoli'), guidance: msg('Cosa sta rallentando o bloccando.') },
+      { heading: msg('Feedback scambiato'), guidance: msg('Riscontri dati e ricevuti.') },
+      { heading: msg('Impegni presi'), guidance: msg('Chi fa cosa, entro quando.') },
+      { heading: msg('Da riprendere la prossima volta'), guidance: msg('Temi rimandati.') }
     ]
   },
   {
     id: 'commerciale',
-    label: 'Call commerciale',
-    hint: 'Conversazione con un cliente o un prospect.',
+    label: msg('Call commerciale'),
+    hint: msg('Conversazione con un cliente o un prospect.'),
     outline: [
-      { heading: 'Sintesi', guidance: 'Chi è il cliente, cosa cerca, a che punto siamo.' },
-      { heading: 'Esigenze emerse', guidance: 'I problemi che il cliente vuole risolvere, nelle sue parole.' },
-      { heading: 'Obiezioni e dubbi', guidance: 'Resistenze sollevate e come sono state affrontate.' },
-      { heading: 'Soluzione proposta', guidance: 'Cosa è stato presentato e come è stato accolto.' },
-      { heading: 'Condizioni discusse', guidance: 'Prezzi, tempi, vincoli contrattuali citati.' },
-      { heading: 'Prossimi passi', guidance: 'Impegni presi dalle due parti, con scadenza.' }
+      { heading: msg('Sintesi'), guidance: msg('Chi è il cliente, cosa cerca, a che punto siamo.') },
+      { heading: msg('Esigenze emerse'), guidance: msg('I problemi che il cliente vuole risolvere, nelle sue parole.') },
+      { heading: msg('Obiezioni e dubbi'), guidance: msg('Resistenze sollevate e come sono state affrontate.') },
+      { heading: msg('Soluzione proposta'), guidance: msg('Cosa è stato presentato e come è stato accolto.') },
+      { heading: msg('Condizioni discusse'), guidance: msg('Prezzi, tempi, vincoli contrattuali citati.') },
+      { heading: msg('Prossimi passi'), guidance: msg('Impegni presi dalle due parti, con scadenza.') }
     ]
   }
 ]

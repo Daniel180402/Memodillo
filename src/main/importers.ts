@@ -7,6 +7,7 @@ import { constants, existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ImportReport, NoteMeta, NoteNaming, TaskStatus } from '@shared/types'
+import { t } from '@shared/i18n'
 import { SUMMARY_FILE, TRANSCRIPT_FILE, idFromPath, type Vault } from './vault'
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
@@ -192,14 +193,14 @@ interface ExportedItem {
 export async function importTasks(json: string, vault: Vault): Promise<ImportReport> {
   const report = emptyReport()
   const items: unknown = JSON.parse(json)
-  if (!Array.isArray(items)) throw new Error('Il file non contiene un elenco di punti.')
+  if (!Array.isArray(items)) throw new Error(t('Il file non contiene un elenco di punti.'))
   const projectFor = await projectFinder(vault, report)
   const present = new Set((await vault.tasks()).map(({ item }) => item.id))
 
   for (const [index, item] of (items as ExportedItem[]).entries()) {
     const title = typeof item?.title === 'string' ? item.title.trim() : ''
     if (!title || !item.id) {
-      report.failed.push(`punto n. ${index + 1}`)
+      report.failed.push(t('punto n. {v1}', { v1: index + 1 }))
       continue
     }
     const id = UUID.test(item.id)

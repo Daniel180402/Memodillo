@@ -21,6 +21,7 @@ import type {
   WhisperStatus
 } from '@shared/types'
 import { startCapture, listMicrophones, type CaptureHandle } from './audio/capture'
+import { LanguageDialog } from './components/LanguageDialog'
 import { ALL_NOTES, Sidebar, UNFILED } from './components/Sidebar'
 import { NoteDetail } from './components/LibraryView'
 import { ProcessingView } from './components/ProcessingView'
@@ -39,15 +40,16 @@ import { TaskLinker } from './components/workspace/TaskLinker'
 import { BackButton } from './components/workspace/ui'
 import { DEFAULT_BOARD, columnOfKind } from '@shared/boards'
 import { step, visit, type Trail } from '@shared/trail'
+import { msg, setLanguage, t } from '@shared/i18n'
 import { errorText, timecode } from './format'
 
 /** Screens with a fixed name; the others are called after what they show. */
 const SCREEN_NAMES = {
-  record: 'Nuova registrazione',
-  recording: 'Registrazione in corso',
-  processing: 'Elaborazione',
-  result: 'Riassunto pronto',
-  settings: 'Impostazioni'
+  record: msg('Nuova registrazione'),
+  recording: msg('Registrazione in corso'),
+  processing: msg('Elaborazione'),
+  result: msg('Riassunto pronto'),
+  settings: msg('Impostazioni')
 }
 
 type Screen = 'record' | 'recording' | 'processing' | 'result' | 'library' | 'note' | 'page' | 'settings'
@@ -332,6 +334,13 @@ export function App(): React.JSX.Element {
     return () => clearInterval(timer)
   }, [recording])
 
+  // Set while rendering, so everything below already reads in the right one.
+  const language = settings?.interfaceLanguage ?? 'en'
+  setLanguage(language)
+  useEffect(() => {
+    document.documentElement.lang = language
+  }, [language])
+
   const patch = useCallback(async (changes: Partial<Settings>): Promise<void> => {
     setSettings((previous) => (previous ? { ...previous, ...changes } : previous))
     const saved = await window.memodillo.settings.set(changes)
@@ -384,37 +393,37 @@ export function App(): React.JSX.Element {
 
     if (whisper && !whisper.available) {
       found.push({
-        title: 'Motore di trascrizione mancante',
+        title: t('Motore di trascrizione mancante'),
         text:
           platform === 'darwin'
-            ? 'Installa whisper.cpp con "brew install whisper-cpp", poi ricontrolla dalle impostazioni.'
+            ? t('Installa whisper.cpp con "brew install whisper-cpp", poi ricontrolla dalle impostazioni.')
             : platform === 'linux'
-              ? 'Installa whisper.cpp dal gestore di pacchetti (deve fornire whisper-cli) oppure indicane il percorso nelle impostazioni.'
-              : 'Indica il percorso di whisper-cli.exe nelle impostazioni.',
-        action: { label: 'Impostazioni', run: () => go(() => setScreen('settings')) }
+              ? t('Installa whisper.cpp dal gestore di pacchetti (deve fornire whisper-cli) oppure indicane il percorso nelle impostazioni.')
+              : t('Indica il percorso di whisper-cli.exe nelle impostazioni.'),
+        action: { label: t('Impostazioni'), run: () => go(() => setScreen('settings')) }
       })
     } else if (whisper && installed.length === 0) {
       found.push({
-        title: 'Nessun modello di trascrizione',
-        text: 'Scarica almeno un modello whisper (Small è il compromesso consigliato per l\'italiano).',
-        action: { label: 'Scarica', run: () => go(() => setScreen('settings')) }
+        title: t('Nessun modello di trascrizione'),
+        text: t("Scarica almeno un modello whisper (Small è il compromesso consigliato per l'italiano)."),
+        action: { label: t('Scarica'), run: () => go(() => setScreen('settings')) }
       })
     }
 
     if (summaryProvider && providerCheck && !providerCheck.ok) {
       found.push({
-        title: `Il riassunto con "${summaryProvider.name}" non è disponibile`,
-        text: `${providerCheck.detail} Scegli un altro servizio qui sotto o sistemalo nelle impostazioni.`,
+        title: t('Il riassunto con "{name}" non è disponibile', { name: summaryProvider.name }),
+        text: t('{detail} Scegli un altro servizio qui sotto o sistemalo nelle impostazioni.', { detail: providerCheck.detail }),
         action: providerCheck.canStart
           ? {
-              label: 'Avvia Ollama',
+              label: t('Avvia Ollama'),
               run: () => {
                 void window.memodillo.ollama
                   .start(summaryProvider.baseUrl)
                   .then(() => refreshEngines())
               }
             }
-          : { label: 'Impostazioni', run: () => go(() => setScreen('settings')) }
+          : { label: t('Impostazioni'), run: () => go(() => setScreen('settings')) }
       })
     }
 
@@ -424,17 +433,17 @@ export function App(): React.JSX.Element {
       capability.permission === 'denied'
     ) {
       found.push({
-        title: 'Permesso per l\'audio di sistema negato',
-        text: 'Attiva Memodillo in Privacy e sicurezza → Registrazione schermo e audio di sistema, poi riavvia l\'app.',
+        title: t("Permesso per l'audio di sistema negato"),
+        text: t("Attiva Memodillo in Privacy e sicurezza → Registrazione schermo e audio di sistema, poi riavvia l'app."),
         action: {
-          label: 'Apri impostazioni',
+          label: t('Apri impostazioni'),
           run: () => void window.memodillo.system.openScreenRecordingSettings()
         }
       })
     }
 
     return found
-  }, [settings, whisper, summaryProvider, providerCheck, capability, platform, refreshEngines])
+  }, [settings, whisper, summaryProvider, providerCheck, capability, platform, refreshEngines, language])
 
   const handleStart = async (): Promise<void> => {
     if (!settings) return
@@ -460,7 +469,7 @@ export function App(): React.JSX.Element {
           setPreflight({
             error:
               probe.error ??
-              "Il canale dell'audio di sistema non ha ricevuto alcun dato dal sistema."
+              t("Il canale dell'audio di sistema non ha ricevuto alcun dato dal sistema.")
           })
           setStarting(false)
           return
@@ -603,11 +612,11 @@ export function App(): React.JSX.Element {
 
   const deleteFolder = async (id: string, name: string): Promise<void> => {
     const confirmed = await window.memodillo.ui.confirm({
-      title: 'Elimina progetto',
-      message: `Eliminare il progetto "${name}"?`,
+      title: t('Elimina progetto'),
+      message: t('Eliminare il progetto "{name}"?', { name }),
       detail:
-        'Task, appunti e registrazioni non vengono eliminati: passano in "Senza progetto". Altri file messi a mano nella cartella finiscono nel Cestino.',
-      confirmLabel: 'Elimina progetto'
+        t('Task, appunti e registrazioni non vengono eliminati: passano in "Senza progetto". Altri file messi a mano nella cartella finiscono nel Cestino.'),
+      confirmLabel: t('Elimina progetto')
     })
     if (!confirmed) return
     try {
@@ -678,13 +687,13 @@ export function App(): React.JSX.Element {
     const rest = workspace.projects.find((project) => project.id === projectId)?.boards.filter((other) => other.id !== board.id)
     const count = workspace.tasks.filter((task) => task.projectId === projectId && task.boardId === board.id).length
     const confirmed = await window.memodillo.ui.confirm({
-      title: 'Elimina board',
-      message: `Eliminare la board "${board.name}"?`,
+      title: t('Elimina board'),
+      message: t('Eliminare la board "{name}"?', { name: board.name }),
       detail:
         count === 0
-          ? 'Non contiene task.'
-          : `Nessun task viene eliminato: ${count === 1 ? 'quello che contiene passa' : `i ${count} che contiene passano`} in "${rest?.[0]?.name}", nelle colonne dello stesso tipo.`,
-      confirmLabel: 'Elimina board'
+          ? t('Non contiene task.')
+          : t('Nessun task viene eliminato: {v1} in "{name}", nelle colonne dello stesso tipo.', { v1: count === 1 ? t('quello che contiene passa') : t('i {count} che contiene passano', { count }), name: rest?.[0]?.name }),
+      confirmLabel: t('Elimina board')
     })
     if (!confirmed) return
     await window.memodillo.boards.remove(projectId, board.id)
@@ -706,7 +715,7 @@ export function App(): React.JSX.Element {
 
   const createPage = async (): Promise<void> => {
     try {
-      const page = await window.memodillo.pages.create({ title: 'Senza titolo', projectId: currentProject })
+      const page = await window.memodillo.pages.create({ title: t('Senza titolo'), projectId: currentProject })
       await reload()
       go(() => {
         setOpenPage(page)
@@ -814,7 +823,7 @@ export function App(): React.JSX.Element {
     return (
       <div className="app" style={{ gridTemplateColumns: '1fr' }}>
         <div className="empty" style={{ alignSelf: 'center' }}>
-          Caricamento…
+          …
         </div>
       </div>
     )
@@ -856,10 +865,10 @@ export function App(): React.JSX.Element {
     if (place.screen === 'note') return library.notes.find((note) => note.id === place.itemId)?.title ?? ''
     if (place.screen === 'page') return workspace.pages.find((page) => page.id === place.itemId)?.title ?? ''
     if (place.screen === 'library') {
-      if (place.selection === ALL_NOTES) return 'Tutti i progetti'
-      return workspace.projects.find((project) => project.id === place.selection)?.name ?? 'Senza progetto'
+      if (place.selection === ALL_NOTES) return t('Tutti i progetti')
+      return workspace.projects.find((project) => project.id === place.selection)?.name ?? t('Senza progetto')
     }
-    return SCREEN_NAMES[place.screen]
+    return t(SCREEN_NAMES[place.screen])
   }
 
   const home: Place = { screen: 'library', selection: ALL_NOTES, tab, itemId: null, scroll: 0 }
@@ -944,11 +953,11 @@ export function App(): React.JSX.Element {
           {fatal && (
             <div className="banner banner--error">
               <div className="banner__body">
-                <div className="banner__title">Qualcosa è andato storto</div>
+                <div className="banner__title">{t('Qualcosa è andato storto')}</div>
                 <div className="banner__text">{fatal}</div>
               </div>
               <button type="button" className="btn btn--ghost" onClick={() => setFatal(null)}>
-                Chiudi
+                {t('Chiudi')}
               </button>
             </div>
           )}
@@ -1066,11 +1075,11 @@ export function App(): React.JSX.Element {
               onDiscard={() => {
                 void window.memodillo.ui
                   .confirm({
-                    title: 'Scarta riassunto',
-                    message: 'Scartare questo riassunto?',
+                    title: t('Scarta riassunto'),
+                    message: t('Scartare questo riassunto?'),
                     detail:
-                      'Il testo e la registrazione verranno eliminati definitivamente. Trascrizione e riassunto andrebbero rifatti da capo.',
-                    confirmLabel: 'Scarta'
+                      t('Il testo e la registrazione verranno eliminati definitivamente. Trascrizione e riassunto andrebbero rifatti da capo.'),
+                    confirmLabel: t('Scarta')
                   })
                   .then((confirmed) => {
                     if (!confirmed) return
@@ -1122,9 +1131,9 @@ export function App(): React.JSX.Element {
               onDelete={() => {
                 void window.memodillo.ui
                   .confirm({
-                    title: 'Elimina pagina',
-                    message: `Spostare "${openPage.title}" nel Cestino?`,
-                    confirmLabel: 'Sposta nel Cestino'
+                    title: t('Elimina pagina'),
+                    message: t('Spostare "{title}" nel Cestino?', { title: openPage.title }),
+                    confirmLabel: t('Sposta nel Cestino')
                   })
                   .then(async (confirmed) => {
                     if (!confirmed) return
@@ -1298,9 +1307,9 @@ export function App(): React.JSX.Element {
             if (!task) return
             void window.memodillo.ui
               .confirm({
-                title: 'Elimina task',
-                message: `Spostare "${task.title}" nel Cestino?`,
-                confirmLabel: 'Sposta nel Cestino'
+                title: t('Elimina task'),
+                message: t('Spostare "{title}" nel Cestino?', { title: task.title }),
+                confirmLabel: t('Sposta nel Cestino')
               })
               .then(async (confirmed) => {
                 if (!confirmed) return
@@ -1320,6 +1329,10 @@ export function App(): React.JSX.Element {
           }}
           onClose={() => setTaskDialog(null)}
         />
+      )}
+
+      {settings.interfaceLanguage === null && (
+        <LanguageDialog onChoose={(chosen) => void patch({ interfaceLanguage: chosen }).catch(showError)} />
       )}
     </div>
   )

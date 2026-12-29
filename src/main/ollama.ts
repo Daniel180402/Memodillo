@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { delimiter, join } from 'node:path'
 import { speakerName, voicesIn } from '@shared/speakers'
 import { renderOutline, templateById } from '@shared/templates'
+import { t } from '@shared/i18n'
 import { LANGUAGE_NAMES, type OllamaStatus, type Segment, type Settings } from '@shared/types'
 
 interface TagsResponse {
@@ -64,7 +65,7 @@ export async function status(baseUrl: string): Promise<OllamaStatus> {
 /** Launches `ollama serve` detached, then waits for the API to answer. */
 export async function startServer(baseUrl: string): Promise<OllamaStatus> {
   const cli = ollamaCli()
-  if (!cli) throw new Error('Ollama non è installato su questo computer.')
+  if (!cli) throw new Error(t('Ollama non è installato su questo computer.'))
 
   const child = spawn(cli, ['serve'], { detached: true, stdio: 'ignore' })
   child.unref()
@@ -97,7 +98,7 @@ export async function pullModel(
     body: JSON.stringify({ model, stream: true })
   })
   if (!response.ok || !response.body) {
-    throw new Error(`Download del modello fallito (HTTP ${response.status}).`)
+    throw new Error(t('Download del modello fallito (HTTP {status}).', { status: response.status }))
   }
 
   for await (const line of ndjson(response.body)) {
@@ -202,7 +203,7 @@ export async function ollamaChat(options: ChatOptions): Promise<string> {
 
   if (!response.ok || !response.body) {
     const detail = await response.text().catch(() => '')
-    throw new Error(`Ollama ha risposto HTTP ${response.status}. ${detail.slice(0, 200)}`)
+    throw new Error(t('Ollama ha risposto HTTP {status}. {v2}', { status: response.status, v2: detail.slice(0, 200) }))
   }
 
   let output = ''
@@ -357,11 +358,11 @@ export async function summarize(options: SummarizeOptions): Promise<string> {
 
   const transcript = renderTranscript(options.segments, options.labels, options.voiceNames)
   if (!transcript.trim()) {
-    return '## Sintesi\n\nLa registrazione non contiene parlato riconoscibile.\n'
+    return t('## Sintesi\n\nLa registrazione non contiene parlato riconoscibile.\n')
   }
 
   if (transcript.length <= budgetChars) {
-    options.onStage('Riassunto in corso…', null)
+    options.onStage(t('Riassunto in corso…'), null)
     return chat({
       system,
       signal: options.signal,
@@ -376,7 +377,7 @@ export async function summarize(options: SummarizeOptions): Promise<string> {
 
   for (const [index, chunk] of chunks.entries()) {
     options.onStage(
-      `Analisi della parte ${index + 1} di ${chunks.length}…`,
+      t('Analisi della parte {v1} di {length}…', { v1: index + 1, length: chunks.length }),
       index / (chunks.length + 1)
     )
     const note = await chat({
@@ -387,7 +388,7 @@ export async function summarize(options: SummarizeOptions): Promise<string> {
     partials.push(`### Parte ${index + 1}\n${note}`)
   }
 
-  options.onStage('Sintesi finale…', chunks.length / (chunks.length + 1))
+  options.onStage(t('Sintesi finale…'), chunks.length / (chunks.length + 1))
   return chat({
     system,
     signal: options.signal,

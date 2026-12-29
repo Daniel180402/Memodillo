@@ -1,6 +1,8 @@
 import { Plus, SquareKanban, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Task } from '@shared/types'
+import { columnLabel } from '@shared/boards'
+import { t } from '@shared/i18n'
 import { Chip } from './ui'
 
 /** Ties a recording or a page to tasks of the board, existing or new. */
@@ -45,16 +47,16 @@ export function TaskLinker({
           if (!task) return null
           return (
             <span key={id} className="inline-flex items-center">
-              <Chip active onClick={() => (onOpen ? onOpen(task) : onUnlink(id))} title={onOpen ? 'Apri il task' : 'Scollega'}>
+              <Chip active onClick={() => (onOpen ? onOpen(task) : onUnlink(id))} title={onOpen ? t('Apri il task') : t('Scollega')}>
                 <SquareKanban size={13} className="shrink-0" />
                 <span className="truncate">{task.title}</span>
                 <span className="shrink-0 text-faint">
-                  {task.columnName}
+                  {columnLabel(task.columnName)}
                 </span>
               </Chip>
               <button
                 type="button"
-                aria-label={`Scollega ${task.title}`}
+                aria-label={t('Scollega {title}', { title: task.title })}
                 className="inline-flex cursor-pointer border-0 bg-transparent p-1 text-faint hover:text-danger"
                 onClick={() => onUnlink(id)}
               >
@@ -64,7 +66,7 @@ export function TaskLinker({
           )
         })}
         {pending.map((name) => (
-          <Chip key={name} active onClick={() => onDropPending?.(name)} title="Non creare">
+          <Chip key={name} active onClick={() => onDropPending?.(name)} title={t('Non creare')}>
             <Plus size={13} className="shrink-0" />
             <span className="truncate">{name}</span>
             <X size={13} className="shrink-0" />
@@ -73,15 +75,15 @@ export function TaskLinker({
       </div>
       <div className="grid-2">
         <select
-          aria-label="Collega a un task esistente"
+          aria-label={t('Collega a un task esistente')}
           value=""
           disabled={open.length === 0}
           onChange={(event) => event.target.value && onLink(event.target.value)}
         >
-          <option value="">{open.length === 0 ? 'Nessun task aperto' : 'Collega a un task…'}</option>
+          <option value="">{open.length === 0 ? t('Nessun task aperto') : t('Collega a un task…')}</option>
           {[
-            ['Stesso progetto', here] as const,
-            ['Altri progetti', elsewhere] as const
+            [t('Stesso progetto'), here] as const,
+            [t('Altri progetti'), elsewhere] as const
           ].map(
             ([label, list]) =>
               list.length > 0 && (
@@ -99,8 +101,8 @@ export function TaskLinker({
           <input
             type="text"
             value={title}
-            aria-label="Titolo del nuovo task"
-            placeholder="…o creane uno nuovo"
+            aria-label={t('Titolo del nuovo task')}
+            placeholder={t('…o creane uno nuovo')}
             onChange={(event) => setTitle(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
@@ -110,7 +112,7 @@ export function TaskLinker({
             }}
           />
           <button type="button" className="btn" onClick={create} disabled={!title.trim()}>
-            Aggiungi
+            {t('Aggiungi')}
           </button>
         </div>
       </div>

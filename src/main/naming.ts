@@ -1,6 +1,7 @@
 /**
  * Folder names for saved notes. Dependency-free so the test runner can bundle it.
  */
+import { t } from '@shared/i18n'
 import type { NoteNaming } from '@shared/types'
 
 const MAX_LENGTH = 80
@@ -43,7 +44,7 @@ export function noteFolderName(title: string, style: NoteNaming): string {
       .replace(/^[\s.]+|[\s.]+$/g, '')
     name = clip(name, ' ')
   }
-  if (!name || RESERVED.test(name)) name = style === 'snake' ? 'senza_titolo' : 'Senza titolo'
+  if (!name || RESERVED.test(name)) name = style === 'snake' ? 'senza_titolo' : t('Senza titolo')
   return name
 }
 

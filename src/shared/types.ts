@@ -1,4 +1,5 @@
 /** Types shared between the main process, the preload bridge and the renderer. */
+import { msg, type Language } from './i18n'
 
 export type SpeakerId = 'me' | 'them'
 
@@ -213,6 +214,9 @@ export interface OllamaStatus {
 }
 
 export interface Settings {
+  /** Null until it is chosen, at the first start; English is shown meanwhile. */
+  interfaceLanguage: Language | null
+  /** The one spoken in the recordings. */
   language: string
   captureMic: boolean
   captureSystem: boolean
@@ -363,22 +367,22 @@ export interface DownloadProgress {
 }
 
 export const LANGUAGES: LanguageOption[] = [
-  { code: 'auto', label: 'Rilevamento automatico' },
-  { code: 'it', label: 'Italiano' },
-  { code: 'en', label: 'Inglese' },
-  { code: 'de', label: 'Tedesco' },
-  { code: 'fr', label: 'Francese' },
-  { code: 'es', label: 'Spagnolo' },
-  { code: 'pt', label: 'Portoghese' },
-  { code: 'nl', label: 'Olandese' },
-  { code: 'ru', label: 'Russo' },
-  { code: 'pl', label: 'Polacco' },
-  { code: 'tr', label: 'Turco' },
-  { code: 'zh', label: 'Cinese' },
-  { code: 'ja', label: 'Giapponese' },
-  { code: 'ko', label: 'Coreano' },
-  { code: 'ar', label: 'Arabo' },
-  { code: 'hi', label: 'Hindi' }
+  { code: 'auto', label: msg('Rilevamento automatico') },
+  { code: 'it', label: msg('Italiano') },
+  { code: 'en', label: msg('Inglese') },
+  { code: 'de', label: msg('Tedesco') },
+  { code: 'fr', label: msg('Francese') },
+  { code: 'es', label: msg('Spagnolo') },
+  { code: 'pt', label: msg('Portoghese') },
+  { code: 'nl', label: msg('Olandese') },
+  { code: 'ru', label: msg('Russo') },
+  { code: 'pl', label: msg('Polacco') },
+  { code: 'tr', label: msg('Turco') },
+  { code: 'zh', label: msg('Cinese') },
+  { code: 'ja', label: msg('Giapponese') },
+  { code: 'ko', label: msg('Coreano') },
+  { code: 'ar', label: msg('Arabo') },
+  { code: 'hi', label: msg('Hindi') }
 ]
 
 /** Name used in prompts so the local model answers in the right language. */

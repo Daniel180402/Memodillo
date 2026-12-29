@@ -8,11 +8,20 @@ import type { Library, Note, Segment, Settings } from '@shared/types'
 import { wavToWebm } from './compress'
 import { logLine } from './log'
 import { mixToMono } from './mixdown'
-import { defaultVaultRoot, root, settingsFile } from './paths'
+import { defaultVaultRoot, installerLanguageFile, root, settingsFile } from './paths'
+import { INTERFACE_LANGUAGES, setLanguage, t, translate, type Language } from '@shared/i18n'
 import { SUMMARY_FILE, TRANSCRIPT_FILE, Vault, excerptOf, writeAtomic } from './vault'
 
-const DEFAULT_SETTINGS: Settings = {
-  language: 'it',
+/** What a fresh start is filled with, in the words of the interface. */
+function defaultsIn(language: Language): Pick<Settings, 'language' | 'speakerLabels'> & { ollama: string } {
+  return {
+    language,
+    speakerLabels: { me: translate(language, 'Io'), them: translate(language, 'Interlocutore') },
+    ollama: translate(language, 'Ollama locale')
+  }
+}
+
+const DEFAULT_SETTINGS: Omit<Settings, 'interfaceLanguage' | 'language' | 'speakerLabels'> = {
   captureMic: true,
   captureSystem: true,
   micDeviceId: 'default',
@@ -22,7 +31,6 @@ const DEFAULT_SETTINGS: Settings = {
   whisperThreads: 0,
   providers: [],
   defaultProviderId: '',
-  speakerLabels: { me: 'Io', them: 'Interlocutore' },
   userName: '',
   vocabulary: '',
   template: DEFAULT_TEMPLATE,
@@ -54,14 +62,14 @@ interface LegacySettings {
 
 export const LOCAL_OLLAMA_ID = 'ollama-locale'
 
-function withProviders(stored: Partial<Settings> & LegacySettings): Pick<Settings, 'providers' | 'defaultProviderId'> {
+function withProviders(stored: Partial<Settings> & LegacySettings, language: Language): Pick<Settings, 'providers' | 'defaultProviderId'> {
   const providers =
     stored.providers && stored.providers.length > 0
       ? stored.providers
       : [
           {
             id: LOCAL_OLLAMA_ID,
-            name: 'Ollama locale',
+            name: defaultsIn(language).ollama,
             kind: 'ollama' as const,
             baseUrl: stored.ollamaBaseUrl || 'http://127.0.0.1:11434',
             model: stored.ollamaModel ?? '',
@@ -78,16 +86,55 @@ function withProviders(stored: Partial<Settings> & LegacySettings): Pick<Setting
 export async function getSettings(): Promise<Settings> {
   const stored = await readJson<Partial<Settings> & LegacySettings>(settingsFile(), {})
   const { ollamaModel: _model, ollamaBaseUrl: _url, ...current } = stored
+  // Settings that say nothing come from when the interface was only in Italian.
+  const fresh = Object.keys(stored).length === 0
+  const interfaceLanguage =
+    stored.interfaceLanguage !== undefined ? stored.interfaceLanguage : fresh ? await installerLanguage() : 'it'
+  const shown = interfaceLanguage ?? 'en'
+  setLanguage(shown)
+  const { language, speakerLabels } = defaultsIn(shown)
   return {
     ...DEFAULT_SETTINGS,
+    language,
     ...current,
-    ...withProviders(stored),
-    speakerLabels: { ...DEFAULT_SETTINGS.speakerLabels, ...(stored.speakerLabels ?? {}) }
+    interfaceLanguage,
+    ...withProviders(stored, shown),
+    speakerLabels: { ...speakerLabels, ...(stored.speakerLabels ?? {}) }
+  }
+}
+
+/** What was picked in the Windows installer; null on the systems that cannot ask. */
+async function installerLanguage(): Promise<Language | null> {
+  const choice = (await readFile(installerLanguageFile(), 'utf8').catch(() => '')).trim()
+  return INTERFACE_LANGUAGES.find(({ id }) => id === choice)?.id ?? null
+}
+
+/** Values nobody touched follow the interface when its language changes. */
+function followLanguage(previous: Settings, next: Settings): Settings {
+  const from = previous.interfaceLanguage ?? 'en'
+  const to = next.interfaceLanguage ?? 'en'
+  if (from === to) return next
+  const old = defaultsIn(from)
+  const fresh = defaultsIn(to)
+  const swap = <T>(value: T, was: T, now: T): T => (value === was ? now : value)
+  return {
+    ...next,
+    // Once in use, the language spoken in the recordings is a choice of its own.
+    language: previous.interfaceLanguage === null ? swap(next.language, old.language, fresh.language) : next.language,
+    speakerLabels: {
+      me: swap(next.speakerLabels.me, old.speakerLabels.me, fresh.speakerLabels.me),
+      them: swap(next.speakerLabels.them, old.speakerLabels.them, fresh.speakerLabels.them)
+    },
+    providers: next.providers.map((provider) =>
+      provider.id === LOCAL_OLLAMA_ID ? { ...provider, name: swap(provider.name, old.ollama, fresh.ollama) } : provider
+    )
   }
 }
 
 export async function setSettings(patch: Partial<Settings>): Promise<Settings> {
-  const next = { ...(await getSettings()), ...patch }
+  const previous = await getSettings()
+  const next = followLanguage(previous, { ...previous, ...patch })
+  setLanguage(next.interfaceLanguage ?? 'en')
   // Mirror the default Ollama into the fields older versions read, so going
   // back to one keeps the summary working.
   const fallback =
@@ -188,7 +235,7 @@ export async function saveNote(input: SaveNoteInput): Promise<{ library: Library
     {
       id: randomUUID(),
       folderId: input.folderId,
-      title: input.title.trim() || 'Senza titolo',
+      title: input.title.trim() || t('Senza titolo'),
       language: input.language,
       createdAt: Date.now(),
       durationMs: input.durationMs,

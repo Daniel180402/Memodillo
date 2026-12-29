@@ -3,12 +3,13 @@ import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { check, section, takeFailures } from './harness.mjs'
-import { boardRules, frontmatter, importers, taskRules, trails, vaults } from './.build/modules.mjs'
+import { boardRules, frontmatter, i18n, importers, taskRules, trails, vaults } from './.build/modules.mjs'
 
 const { parseDocument, formatDocument } = frontmatter
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
 export async function run() {
+  i18n.setLanguage('it')
   const dir = await mkdtemp(join(tmpdir(), 'memodillo-vault-'))
   let count = 0
   /** A fresh vault whose bin is a folder we can look into. */

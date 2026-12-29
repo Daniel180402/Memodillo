@@ -1,5 +1,6 @@
 import { Download } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { t } from '@shared/i18n'
 import type { ImportReport } from '@shared/types'
 
 type Source = 'noteBro' | 'pieceOfPaper' | 'tasks'
@@ -9,14 +10,14 @@ const plural = (count: number, one: string, many: string): string | null =>
 
 function describe(report: ImportReport): string {
   const parts = [
-    plural(report.recordings, 'registrazione', 'registrazioni'),
-    plural(report.pages, 'pagina', 'pagine'),
-    plural(report.tasks, 'task', 'task'),
-    plural(report.projects, 'progetto nuovo', 'progetti nuovi')
+    plural(report.recordings, t('registrazione'), t('registrazioni')),
+    plural(report.pages, t('pagina'), t('pagine')),
+    plural(report.tasks, t('task'), t('tasks|task')),
+    plural(report.projects, t('progetto nuovo'), t('progetti nuovi'))
   ].filter(Boolean)
-  const done = parts.length > 0 ? `Importati: ${parts.join(', ')}.` : 'Niente di nuovo da importare.'
-  const skipped = report.skipped > 0 ? ` Già presenti: ${report.skipped}.` : ''
-  const failed = report.failed.length > 0 ? ` Non importati: ${report.failed.join(', ')}.` : ''
+  const done = parts.length > 0 ? t('Importati: {v1}.', { v1: parts.join(', ') }) : t('Niente di nuovo da importare.')
+  const skipped = report.skipped > 0 ? t(' Già presenti: {skipped}.', { skipped: report.skipped }) : ''
+  const failed = report.failed.length > 0 ? t(' Non importati: {v1}.', { v1: report.failed.join(', ') }) : ''
   return done + skipped + failed
 }
 
@@ -52,29 +53,29 @@ export function ImportCard({ onImported }: { onImported: () => void }): React.JS
       id: 'noteBro',
       name: 'NoteBro',
       detail: sources.noteBro
-        ? 'Registrazioni, cartelle, impostazioni e modelli scaricati. Le chiavi API vanno reinserite.'
-        : 'Non trovato su questo computer.',
+        ? t('Registrazioni, cartelle, impostazioni e modelli scaricati. Le chiavi API vanno reinserite.')
+        : t('Non trovato su questo computer.'),
       ready: sources.noteBro
     },
     {
       id: 'pieceOfPaper',
       name: 'Piece of Paper',
-      detail: sources.pieceOfPaper ? 'Cartelle e pagine, nello stesso ordine.' : 'Non trovato su questo computer.',
+      detail: sources.pieceOfPaper ? t('Cartelle e pagine, nello stesso ordine.') : t('Non trovato su questo computer.'),
       ready: sources.pieceOfPaper
     },
     {
       id: 'tasks',
-      name: 'Aspetta cosa dovevo Fare?',
-      detail: 'Esporta il JSON dalle sue Impostazioni, poi sceglilo qui.',
+      name: t('Aspetta cosa dovevo Fare?'),
+      detail: t('Esporta il JSON dalle sue Impostazioni, poi sceglilo qui.'),
       ready: true
     }
   ]
 
   return (
     <div className="card">
-      <h2>Importa dalle altre app</h2>
+      <h2>{t('Importa dalle altre app')}</h2>
       <p className="faint" style={{ marginTop: 0 }}>
-        Tutto viene copiato: gli originali restano dove sono. Puoi ripeterlo senza creare doppioni.
+        {t('Tutto viene copiato: gli originali restano dove sono. Puoi ripeterlo senza creare doppioni.')}
       </p>
       {rows.map((row) => {
         const message = messages[row.id]
@@ -96,7 +97,7 @@ export function ImportCard({ onImported }: { onImported: () => void }): React.JS
               onClick={() => void run(row.id)}
             >
               <Download size={14} />
-              {busy === row.id ? 'Importazione…' : row.id === 'tasks' ? 'Scegli file…' : 'Importa'}
+              {busy === row.id ? t('Importazione…') : row.id === 'tasks' ? t('Scegli file…') : t('Importa')}
             </button>
           </div>
         )

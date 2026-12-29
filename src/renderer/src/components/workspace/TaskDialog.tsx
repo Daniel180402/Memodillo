@@ -1,8 +1,9 @@
 import { Check, Copy, ExternalLink, FileText, Mic, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
-import { DEFAULT_BOARD, equivalent, placeById, type Place } from '@shared/boards'
+import { DEFAULT_BOARD, columnLabel, equivalent, placeById, type Place } from '@shared/boards'
 import { reminderText } from '@shared/tasks'
 import type { Board, NoteMeta, PageMeta, Project, Task } from '@shared/types'
+import { t } from '@shared/i18n'
 import { Modal } from './ui'
 
 export type TaskDraft = Pick<
@@ -66,7 +67,7 @@ export function TaskDialog({
   }
 
   return (
-    <Modal title={task ? 'Task' : 'Nuovo task'} onClose={onClose}>
+    <Modal title={task ? 'Task' : t('Nuovo task')} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -74,19 +75,19 @@ export function TaskDialog({
         }}
       >
         <label className="field">
-          <span>Titolo</span>
+          <span>{t('Titolo')}</span>
           <input
             type="text"
             autoFocus={!task}
             value={draft.title}
             maxLength={200}
-            placeholder="Es. Risposta di Paolo sul deploy"
+            placeholder={t('Es. Risposta di Paolo sul deploy')}
             onChange={(event) => set({ title: event.target.value })}
           />
         </label>
         <div className="grid-2">
           <label className="field">
-            <span>Progetto</span>
+            <span>{t('Progetto')}</span>
             <select
               value={draft.projectId ?? ''}
               onChange={(event) => {
@@ -94,7 +95,7 @@ export function TaskDialog({
                 set({ projectId, ...moveTo(equivalent(boardsOf(projectId), place)) })
               }}
             >
-              <option value="">Senza progetto</option>
+              <option value="">{t('Senza progetto')}</option>
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.name}
@@ -103,7 +104,7 @@ export function TaskDialog({
             </select>
           </label>
           <label className="field">
-            <span>Stato</span>
+            <span>{t('Stato')}</span>
             <select
               value={places.findIndex(({ board, column }) => board === place.board && column === place.column)}
               onChange={(event) => set(moveTo(places[Number(event.target.value)]))}
@@ -112,7 +113,7 @@ export function TaskDialog({
                 const options = places.map((option, index) =>
                   option.board === board ? (
                     <option key={option.column.id} value={index}>
-                      {option.column.name}
+                      {columnLabel(option.column.name)}
                     </option>
                   ) : null
                 )
@@ -128,7 +129,7 @@ export function TaskDialog({
           </label>
         </div>
         <label className="field">
-          <span>Persone, separate da virgola</span>
+          <span>{t('Persone, separate da virgola')}</span>
           <input type="text" value={people} onChange={(event) => setPeople(event.target.value)} />
         </label>
         <label className="field">
@@ -137,25 +138,25 @@ export function TaskDialog({
             <input
               type="text"
               value={draft.link}
-              placeholder="https://…"
+              placeholder={'https://…'}
               aria-invalid={!validLink}
               onChange={(event) => set({ link: event.target.value })}
             />
             {link && validLink && (
-              <a className="btn inline-flex items-center" href={link} target="_blank" rel="noreferrer" aria-label="Apri il link">
+              <a className="btn inline-flex items-center" href={link} target="_blank" rel="noreferrer" aria-label={t('Apri il link')}>
                 <ExternalLink size={15} />
               </a>
             )}
           </div>
-          {!validLink && <span className="text-danger">Il link deve iniziare con http:// o https://</span>}
+          {!validLink && <span className="text-danger">{t('Il link deve iniziare con http:// o https://')}</span>}
         </label>
         <label className="field">
-          <span>Nota</span>
+          <span>{t('Nota')}</span>
           <textarea value={draft.note} style={{ minHeight: 90 }} onChange={(event) => set({ note: event.target.value })} />
         </label>
 
         <Links
-          label="Registrazioni"
+          label={t('Registrazioni')}
           icon={<Mic size={13} />}
           linked={draft.recordings}
           options={recordings.map((item) => ({ id: item.id, title: item.title, projectId: item.folderId }))}
@@ -164,7 +165,7 @@ export function TaskDialog({
           onOpen={task ? onOpenRecording : undefined}
         />
         <Links
-          label="Appunti"
+          label={t('Appunti')}
           icon={<FileText size={13} />}
           linked={draft.pages}
           options={pages}
@@ -175,7 +176,7 @@ export function TaskDialog({
 
         <div className="row row--wrap" style={{ marginTop: 18 }}>
           <button type="submit" className="btn btn--primary" disabled={!draft.title.trim() || !validLink || saving}>
-            {saving ? 'Salvataggio…' : task ? 'Salva' : 'Crea task'}
+            {saving ? t('Salvataggio…') : task ? t('Salva') : t('Crea task')}
           </button>
           {draft.status === 'waiting' && (
             <button
@@ -189,13 +190,13 @@ export function TaskDialog({
               }}
             >
               {copied ? <Check size={14} /> : <Copy size={14} />}
-              {copied ? 'Copiato' : 'Copia sollecito'}
+              {copied ? t('Copiato') : t('Copia sollecito')}
             </button>
           )}
           <span className="spacer" />
           {task && (
             <button type="button" className="btn btn--danger inline-flex items-center gap-2" onClick={onDelete}>
-              <Trash2 size={14} /> Elimina
+              <Trash2 size={14} /> {t('Elimina')}
             </button>
           )}
         </div>
@@ -257,7 +258,7 @@ function Links({
               )}
               <button
                 type="button"
-                aria-label={`Scollega ${found.title}`}
+                aria-label={t('Scollega {title}', { title: found.title })}
                 className="inline-flex cursor-pointer rounded-full border-0 bg-transparent p-0.5 text-faint hover:text-danger"
                 onClick={() => onChange(linked.filter((other) => other !== id))}
               >
@@ -268,18 +269,18 @@ function Links({
         })}
         {available.length > 0 && (
           <select
-            aria-label={`Collega ${label.toLowerCase()}`}
+            aria-label={t('Collega {v1}', { v1: label.toLowerCase() })}
             value=""
             className="w-auto max-w-56 py-1 text-[12.5px]"
             onChange={(event) => event.target.value && onChange([...linked, event.target.value])}
           >
-            <option value="">+ Collega…</option>
-            {here.length > 0 && <optgroup label="Stesso progetto">{items(here)}</optgroup>}
-            {elsewhere.length > 0 && <optgroup label="Altri progetti">{items(elsewhere)}</optgroup>}
+            <option value="">{t('+ Collega…')}</option>
+            {here.length > 0 && <optgroup label={t('Stesso progetto')}>{items(here)}</optgroup>}
+            {elsewhere.length > 0 && <optgroup label={t('Altri progetti')}>{items(elsewhere)}</optgroup>}
           </select>
         )}
         {available.length === 0 && linked.length === 0 && (
-          <span className="text-[12.5px] text-faint">Ancora niente da collegare</span>
+          <span className="text-[12.5px] text-faint">{t('Ancora niente da collegare')}</span>
         )}
       </div>
     </div>

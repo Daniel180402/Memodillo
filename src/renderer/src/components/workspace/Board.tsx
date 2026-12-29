@@ -5,9 +5,10 @@ import {
 import { Clock, ExternalLink, FileText, Mic, Plus } from 'lucide-react'
 import { MotionConfig, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { colorOf } from '@shared/boards'
+import { colorOf, columnLabel } from '@shared/boards'
 import { TASK_STATUSES, idleDays, isStale } from '@shared/tasks'
 import type { BoardColumn, ColumnColor, Folder, Task } from '@shared/types'
+import { t } from '@shared/i18n'
 import { cn } from './ui'
 
 export const DOT: Record<ColumnColor, string> = {
@@ -121,7 +122,7 @@ function Column({
   return (
     <section
       ref={element}
-      aria-label={column.name}
+      aria-label={columnLabel(column.name)}
       className={cn(
         'flex min-h-60 min-w-0 flex-col rounded-2xl border border-line bg-panel transition-colors',
         over && 'border-accent bg-accent-soft'
@@ -129,12 +130,12 @@ function Column({
     >
       <header className="flex items-center gap-2 px-3.5 pt-3 pb-2">
         <span className={cn('size-2 rounded-full', DOT[colorOf(column)])} />
-        <span className="min-w-0 truncate text-[13px] font-semibold" title={column.name}>{column.name}</span>
+        <span className="min-w-0 truncate text-[13px] font-semibold" title={columnLabel(column.name)}>{columnLabel(column.name)}</span>
         <span className="text-[12px] text-faint tabular-nums">{tasks.length}</span>
         <button
           type="button"
-          title={`Nuovo task: ${column.name}`}
-          aria-label={`Nuovo task: ${column.name}`}
+          title={t('Nuovo task: {name}', { name: columnLabel(column.name) })}
+          aria-label={t('Nuovo task: {name}', { name: columnLabel(column.name) })}
           onClick={() => onAdd(column)}
           className="ml-auto inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-faint hover:bg-field hover:text-ink"
         >
@@ -151,10 +152,10 @@ function Column({
             onOpen={() => onOpen(task)}
           />
         ))}
-        {tasks.length === 0 && <p className="m-0 px-2 py-4 text-[12.5px] text-faint">{usual?.label === column.name ? usual.hint : 'Nessun task'}</p>}
+        {tasks.length === 0 && <p className="m-0 px-2 py-4 text-[12.5px] text-faint">{usual?.label === column.name ? t(usual.hint) : t('Nessun task')}</p>}
         {shown.length < tasks.length && (
           <button type="button" className="btn btn--ghost" onClick={() => setShowAll(true)}>
-            Mostra altri {tasks.length - shown.length}
+            {t('Mostra altri {count}', { count: tasks.length - shown.length })}
           </button>
         )}
       </div>
@@ -217,20 +218,20 @@ function Card({
         {(task.recordings.length > 0 || task.pages.length > 0 || task.link || (task.status !== 'done' && days > 0)) && (
           <span className="mt-2 flex items-center gap-3 text-[12px] text-faint">
             {task.recordings.length > 0 && (
-              <span className="inline-flex items-center gap-1" title="Registrazioni collegate">
+              <span className="inline-flex items-center gap-1" title={t('Registrazioni collegate')}>
                 <Mic size={12} /> {task.recordings.length}
               </span>
             )}
             {task.pages.length > 0 && (
-              <span className="inline-flex items-center gap-1" title="Appunti collegati">
+              <span className="inline-flex items-center gap-1" title={t('Appunti collegati')}>
                 <FileText size={12} /> {task.pages.length}
               </span>
             )}
-            {task.link && <ExternalLink size={12} aria-label="Ha un link" />}
+            {task.link && <ExternalLink size={12} aria-label={t('Ha un link')} />}
             {task.status !== 'done' && days > 0 && (
               <span
                 className={cn('ml-auto inline-flex items-center gap-1 tabular-nums', stale && 'font-medium text-danger')}
-                title={stale ? 'Fermo da troppo' : 'Giorni senza novità'}
+                title={stale ? t('Fermo da troppo') : t('Giorni senza novità')}
               >
                 <Clock size={12} /> {days} g
               </span>

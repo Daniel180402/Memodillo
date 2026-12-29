@@ -6,6 +6,7 @@ import type { LiveStatus, Segment, SpeakerId } from '@shared/types'
 import { ChannelChunker, serverToWhisperJson, wavFile, type PcmChunk } from './chunker'
 import { logLine } from './log'
 import { parseWhisperSegments } from './transcript'
+import { t } from '@shared/i18n'
 import { modelPath, resolveServerBinary } from './whisper'
 
 export interface LiveOptions {
@@ -48,7 +49,7 @@ export class LiveTranscriber {
   private working = false
   private ticker: ReturnType<typeof setInterval> | null = null
   private idleWaiters: Array<() => void> = []
-  private status: LiveStatus = { state: 'starting', message: 'Avvio della trascrizione in diretta…' }
+  private status: LiveStatus = { state: 'starting', message: t('Avvio della trascrizione in diretta…') }
 
   constructor(private readonly options: LiveOptions) {
     options.onStatus(this.status)
@@ -102,11 +103,11 @@ export class LiveTranscriber {
       const binary = await resolveServerBinary()
       if (!binary) {
         throw new Error(
-          'whisper-server non trovato: deve stare accanto a whisper-cli o nel PATH. La registrazione continua, la trascrizione avverrà a fine call.'
+          t('whisper-server non trovato: deve stare accanto a whisper-cli o nel PATH. La registrazione continua, la trascrizione avverrà a fine call.')
         )
       }
       const model = modelPath(this.options.model)
-      if (!existsSync(model)) throw new Error(`Modello "${this.options.model}" non scaricato.`)
+      if (!existsSync(model)) throw new Error(t('Modello "{model}" non scaricato.', { model: this.options.model }))
 
       const port = await freePort()
       this.baseUrl = `http://127.0.0.1:${port}`
@@ -133,14 +134,14 @@ export class LiveTranscriber {
         logLine('live', `whisper-server terminato con codice ${code ?? 'sconosciuto'}`)
         this.server = null
         if (!this.closed) {
-          this.fail(`whisper-server si è interrotto (codice ${code ?? '?'}). ${lastLine(stderrTail)}`.trim())
+          this.fail(t('whisper-server si è interrotto (codice {v1}). {v2}', { v1: code ?? '?', v2: lastLine(stderrTail) }).trim())
         }
       })
 
       await this.waitUntilUp()
       if (this.closed && !this.queue.length && this.chunkersEmpty()) return
       this.ready = true
-      this.setStatus({ state: 'ready', message: 'Trascrizione in diretta attiva.' })
+      this.setStatus({ state: 'ready', message: t('Trascrizione in diretta attiva.') })
       void this.drain()
     } catch (error) {
       this.fail((error as Error).message)
@@ -150,7 +151,7 @@ export class LiveTranscriber {
   private async waitUntilUp(): Promise<void> {
     const deadline = Date.now() + BOOT_TIMEOUT_MS
     while (Date.now() < deadline) {
-      if (this.failed || !this.server) throw new Error('whisper-server non si è avviato.')
+      if (this.failed || !this.server) throw new Error(t('whisper-server non si è avviato.'))
       try {
         const response = await fetch(`${this.baseUrl}/health`, { signal: AbortSignal.timeout(1000) })
         if (response.ok) return
@@ -159,7 +160,7 @@ export class LiveTranscriber {
       }
       await new Promise((resolve) => setTimeout(resolve, 300))
     }
-    throw new Error('whisper-server non ha risposto entro un minuto.')
+    throw new Error(t('whisper-server non ha risposto entro un minuto.'))
   }
 
   private tick(flush: boolean): void {
@@ -174,10 +175,10 @@ export class LiveTranscriber {
       if (this.queue.length > LAG_QUEUE && this.status.state !== 'lagging') {
         this.setStatus({
           state: 'lagging',
-          message: 'La trascrizione in diretta è in ritardo: il computer non sta al passo con la call.'
+          message: t('La trascrizione in diretta è in ritardo: il computer non sta al passo con la call.')
         })
       } else if (this.queue.length <= 1 && this.status.state === 'lagging') {
-        this.setStatus({ state: 'ready', message: 'Trascrizione in diretta attiva.' })
+        this.setStatus({ state: 'ready', message: t('Trascrizione in diretta attiva.') })
       }
     }
     void this.drain()
@@ -197,7 +198,7 @@ export class LiveTranscriber {
         }
       }
     } catch (error) {
-      this.fail(`Trascrizione in diretta interrotta: ${(error as Error).message}`)
+      this.fail(t('Trascrizione in diretta interrotta: {message}', { message: (error as Error).message }))
     } finally {
       this.working = false
       if (this.queue.length === 0 || this.failed) {
@@ -216,7 +217,7 @@ export class LiveTranscriber {
       body: form,
       signal: AbortSignal.timeout(120_000)
     })
-    if (!response.ok) throw new Error(`whisper-server ha risposto ${response.status}`)
+    if (!response.ok) throw new Error(t('whisper-server ha risposto {status}', { status: response.status }))
     const durationMs = piece.pcm.length / 32
     const json = serverToWhisperJson(await response.json(), durationMs)
     return parseWhisperSegments(json, piece.speaker, piece.energyProfile, piece.peak).map(
@@ -280,7 +281,7 @@ function freePort(): Promise<number> {
     probe.listen(0, '127.0.0.1', () => {
       const address = probe.address()
       probe.close(() =>
-        typeof address === 'object' && address ? resolve(address.port) : reject(new Error('nessuna porta libera'))
+        typeof address === 'object' && address ? resolve(address.port) : reject(new Error(t('nessuna porta libera')))
       )
     })
   })

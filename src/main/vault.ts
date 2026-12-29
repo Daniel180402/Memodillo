@@ -44,6 +44,7 @@ import type {
   Workspace
 } from '@shared/types'
 import { formatDocument, parseDocument, type Properties } from './frontmatter'
+import { t } from '@shared/i18n'
 import { noteFolderName, uniqueName } from './naming'
 
 export const MANIFEST = '.progetto.json'
@@ -451,7 +452,7 @@ export class Vault {
       const old = project.boards.find((board) => board.id === boardId)
       if (!old) return
       const [first, ...others] = project.boards.filter((board) => board !== old)
-      if (!first) throw new Error('Un progetto ha sempre almeno una board.')
+      if (!first) throw new Error(t('Un progetto ha sempre almeno una board.'))
       const target = (column: Place['column']): string =>
         equivalent([first], { board: old, column }).column.id
       const next: Board = {
@@ -501,7 +502,7 @@ export class Vault {
 
   private async requireProject(id: string): Promise<LocatedProject> {
     const project = (await this.projects()).find((candidate) => candidate.item.id === id)
-    if (!project) throw new Error('Progetto non trovato: forse è stato spostato o eliminato.')
+    if (!project) throw new Error(t('Progetto non trovato: forse è stato spostato o eliminato.'))
     return project
   }
 
@@ -582,7 +583,7 @@ export class Vault {
   updatePage(id: string, patch: PagePatch): Promise<Page> {
     return this.exclusive(async () => {
       const found = (await this.pages()).find((page) => page.item.id === id)
-      if (!found) throw new Error('Pagina non trovata: forse è stata spostata o eliminata.')
+      if (!found) throw new Error(t('Pagina non trovata: forse è stata spostata o eliminata.'))
       const next = { ...found.item, ...patch }
       next.title = next.title.trim() || found.item.title
       // Fields added by other apps stay where they are.
@@ -657,7 +658,7 @@ export class Vault {
   updateTask(id: string, patch: TaskPatch): Promise<Task> {
     return this.exclusive(async () => {
       const found = (await this.tasks()).find((task) => task.item.id === id)
-      if (!found) throw new Error('Task non trovato: forse è stato spostato o eliminato.')
+      if (!found) throw new Error(t('Task non trovato: forse è stato spostato o eliminato.'))
       const before = found.item
       const next: Task = { ...before, ...patch, lastActivityAt: this.now() }
       next.title = next.title.trim() || before.title

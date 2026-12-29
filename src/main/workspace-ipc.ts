@@ -8,6 +8,7 @@ import type { Board, ImportReport, PagePatch, Settings, Task, TaskPatch } from '
 import { importModels, importNoteBro, importPieceOfPaper, importTasks } from './importers'
 import { logLine } from './log'
 import { modelsDir, settingsFile } from './paths'
+import { t } from '@shared/i18n'
 import { getSettings, getVault, setSettings } from './store'
 
 const run = promisify(execFile)
@@ -88,7 +89,7 @@ export function registerWorkspaceIpc(window: () => BrowserWindow | null): void {
   )
   ipcMain.handle('import:tasks', async () => {
     const options: Electron.OpenDialogOptions = {
-      title: 'File esportato da Aspetta cosa dovevo Fare?',
+      title: t('File esportato da Aspetta cosa dovevo Fare?'),
       filters: [{ name: 'JSON', extensions: ['json'] }],
       properties: ['openFile']
     }

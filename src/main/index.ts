@@ -26,6 +26,7 @@ import * as store from './store'
 import * as sysaudio from './sysaudio'
 import { SUMMARY_FILE } from './vault'
 import * as whisper from './whisper'
+import { t } from '@shared/i18n'
 import { registerWorkspaceIpc } from './workspace-ipc'
 
 // Must run before anything resolves userData, which derives from the app name.
@@ -181,7 +182,7 @@ function registerIpc(): void {
   ipcMain.handle('providers:delete', async (_event, id: string) => {
     const settings = await store.getSettings()
     const providers = settings.providers.filter((candidate) => candidate.id !== id)
-    if (providers.length === 0) throw new Error('Serve almeno un servizio di riassunto.')
+    if (providers.length === 0) throw new Error(t('Serve almeno un servizio di riassunto.'))
     await secrets.setSecret(id, '')
     return store.setSettings({
       providers,
@@ -192,7 +193,7 @@ function registerIpc(): void {
   ipcMain.handle('providers:check', async (_event, id: string) => {
     const settings = await store.getSettings()
     const provider = settings.providers.find((candidate) => candidate.id === id)
-    if (!provider) return { ok: false, detail: 'Servizio non trovato.', models: [], canStart: false }
+    if (!provider) return { ok: false, detail: t('Servizio non trovato.'), models: [], canStart: false }
     return llm.checkProvider(provider)
   })
 
@@ -291,7 +292,7 @@ function registerIpc(): void {
     ) => {
       const options = {
         type: 'warning' as const,
-        buttons: [input.confirmLabel ?? 'Elimina', 'Annulla'],
+        buttons: [input.confirmLabel ?? t('Elimina'), t('Annulla')],
         defaultId: 1,
         cancelId: 1,
         title: input.title,
@@ -375,7 +376,7 @@ function registerIpc(): void {
   ipcMain.handle('notes:defaultDirectory', () => defaultVaultRoot())
   ipcMain.handle('notes:chooseDirectory', async () => {
     const options: Electron.OpenDialogOptions = {
-      title: 'Cartella dei progetti',
+      title: t('Cartella dei progetti'),
       properties: ['openDirectory', 'createDirectory']
     }
     const result = mainWindow
@@ -386,7 +387,7 @@ function registerIpc(): void {
     try {
       await access(chosen, constants.W_OK)
     } catch {
-      return { path: null, error: 'Memodillo non può scrivere in quella cartella.' }
+      return { path: null, error: t('Memodillo non può scrivere in quella cartella.') }
     }
     return { path: chosen }
   })
@@ -396,7 +397,7 @@ function registerIpc(): void {
     async (_event, input: { title: string; summary: string; transcript?: string }) => {
       const safeName = input.title.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'riassunto'
       const options = {
-        title: 'Esporta riassunto',
+        title: t('Esporta riassunto'),
         defaultPath: `${safeName}.md`,
         filters: [{ name: 'Markdown', extensions: ['md'] }]
       }
@@ -405,7 +406,7 @@ function registerIpc(): void {
         : await dialog.showSaveDialog(options)
       if (result.canceled || !result.filePath) return { saved: false }
       const body = input.transcript
-        ? `${input.summary}\n\n---\n\n## Trascrizione\n\n${input.transcript}\n`
+        ? `${input.summary}\n\n---\n\n## ${t('Trascrizione')}\n\n${input.transcript}\n`
         : input.summary
       await writeFile(result.filePath, body, 'utf8')
       return { saved: true, path: result.filePath }
@@ -472,7 +473,9 @@ if (!app.requestSingleInstanceLock()) {
     }
   })
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
+    // Reading them also sets the language of what this process says.
+    await store.getSettings()
     configureSession()
     handleAudioRequests()
     registerIpc()

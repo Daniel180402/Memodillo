@@ -23,6 +23,9 @@ export const defaultVaultRoot = (): string =>
 
 export const settingsFile = (): string => join(root(), 'settings.json')
 
+/** Written by the Windows installer with the language picked there. */
+export const installerLanguageFile = (): string => join(process.resourcesPath, 'language')
+
 /** Directory holding the bundled native helpers, in dev and when packaged. */
 export const binDir = (): string =>
   app.isPackaged ? join(process.resourcesPath, 'bin') : join(app.getAppPath(), 'resources', 'bin')

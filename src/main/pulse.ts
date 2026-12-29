@@ -20,7 +20,7 @@ export function parecArgs(device: string): string[] {
     // Without it the server may buffer seconds of audio before the first chunk.
     '--latency-msec=100',
     '--client-name=Memodillo',
-    '--stream-name=Audio di sistema'
+    '--stream-name=Memodillo'
   ]
 }
 

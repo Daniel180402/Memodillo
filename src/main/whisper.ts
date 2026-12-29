@@ -8,6 +8,7 @@ import { pipeline } from 'node:stream/promises'
 import type { DownloadProgress, Segment, SpeakerId, WhisperStatus } from '@shared/types'
 import { binDir, modelsDir, sessionDir } from './paths'
 import { getSettings } from './store'
+import { msg, t } from '@shared/i18n'
 import { parseWhisperSegments, type WhisperJson } from './transcript'
 
 interface ModelDefinition {
@@ -19,25 +20,25 @@ interface ModelDefinition {
 
 /** Sizes are the real content-length of the GGML files on Hugging Face. */
 const MODELS: ModelDefinition[] = [
-  { name: 'tiny', label: 'Tiny', sizeBytes: 77_691_713, note: 'Il più rapido, qualità bassa.' },
-  { name: 'base', label: 'Base', sizeBytes: 147_951_465, note: 'Veloce, per appunti informali.' },
+  { name: 'tiny', label: 'Tiny', sizeBytes: 77_691_713, note: msg('Il più rapido, qualità bassa.') },
+  { name: 'base', label: 'Base', sizeBytes: 147_951_465, note: msg('Veloce, per appunti informali.') },
   {
     name: 'small',
     label: 'Small',
     sizeBytes: 487_601_967,
-    note: 'Buon compromesso, consigliato per italiano.'
+    note: msg('Buon compromesso, consigliato per italiano.')
   },
   {
     name: 'medium',
     label: 'Medium',
     sizeBytes: 1_533_763_059,
-    note: 'Più accurato, circa 2× più lento.'
+    note: msg('Più accurato, circa 2× più lento.')
   },
   {
     name: 'large-v3-turbo',
     label: 'Large v3 Turbo',
     sizeBytes: 1_624_555_275,
-    note: 'Qualità massima, veloce su Apple Silicon.'
+    note: msg('Qualità massima, veloce su Apple Silicon.')
   }
 ]
 
@@ -126,8 +127,8 @@ export async function downloadModel(
   name: string,
   onProgress: (progress: DownloadProgress) => void
 ): Promise<void> {
-  if (!MODELS.some((model) => model.name === name)) throw new Error(`Modello sconosciuto: ${name}`)
-  if (activeDownloads.has(name)) throw new Error('Download già in corso.')
+  if (!MODELS.some((model) => model.name === name)) throw new Error(t('Modello sconosciuto: {name}', { name }))
+  if (activeDownloads.has(name)) throw new Error(t('Download già in corso.'))
 
   const target = modelPath(name)
   const partial = `${target}.part`
@@ -139,7 +140,7 @@ export async function downloadModel(
       signal: controller.signal
     })
     if (!response.ok || !response.body) {
-      throw new Error(`Download fallito (HTTP ${response.status}).`)
+      throw new Error(t('Download fallito (HTTP {status}).', { status: response.status }))
     }
 
     const totalBytes = Number(response.headers.get('content-length') ?? 0)
@@ -162,7 +163,7 @@ export async function downloadModel(
   } catch (error) {
     await unlink(partial).catch(() => undefined)
     const message = controller.signal.aborted
-      ? 'Download annullato.'
+      ? t('Download annullato.')
       : (error as Error).message
     onProgress({ name, receivedBytes: 0, totalBytes: 0, done: true, error: message })
     throw new Error(message)
@@ -194,10 +195,10 @@ export interface TranscribeOptions {
 
 export async function transcribe(options: TranscribeOptions): Promise<Segment[]> {
   const { path: binary } = await resolveBinary()
-  if (!binary) throw new Error('Eseguibile whisper.cpp non trovato.')
+  if (!binary) throw new Error(t('Eseguibile whisper.cpp non trovato.'))
 
   const model = modelPath(options.model)
-  if (!existsSync(model)) throw new Error(`Modello "${options.model}" non scaricato.`)
+  if (!existsSync(model)) throw new Error(t('Modello "{model}" non scaricato.', { model: options.model }))
 
   const info = await stat(options.wavPath).catch(() => null)
   // Under ~0.5 s of audio, or a channel that never rose above the noise floor,
@@ -238,7 +239,7 @@ export async function transcribe(options: TranscribeOptions): Promise<Segment[]>
   await runWhisper(binary, args, options.onProgress, options.signal)
 
   const raw = await readFile(`${outputBase}.json`, 'utf8').catch(() => null)
-  if (!raw) throw new Error('whisper.cpp non ha prodotto una trascrizione.')
+  if (!raw) throw new Error(t('whisper.cpp non ha prodotto una trascrizione.'))
 
   return parseWhisperSegments(
     JSON.parse(raw) as WhisperJson,
@@ -277,18 +278,18 @@ function runWhisper(
 
     child.on('error', (error) => {
       signal?.removeEventListener('abort', onAbort)
-      reject(new Error(`Avvio di whisper.cpp fallito: ${error.message}`))
+      reject(new Error(t('Avvio di whisper.cpp fallito: {message}', { message: error.message })))
     })
 
     child.on('close', (code) => {
       signal?.removeEventListener('abort', onAbort)
       if (signal?.aborted) {
-        reject(new Error('Trascrizione annullata.'))
+        reject(new Error(t('Trascrizione annullata.')))
       } else if (code === 0) {
         onProgress(1)
         resolve()
       } else {
-        reject(new Error(`whisper.cpp è terminato con codice ${code}. ${stderrTail.trim().slice(-500)}`))
+        reject(new Error(t('whisper.cpp è terminato con codice {code}. {v2}', { code, v2: stderrTail.trim().slice(-500) })))
       }
     })
   })

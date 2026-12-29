@@ -11,6 +11,7 @@ import * as ollama from './ollama'
 import { getSettings } from './store'
 import { voicesIn } from '@shared/speakers'
 import { assignVoices, buildDialogue } from './transcript'
+import { locale, t } from '@shared/i18n'
 import { transcribe } from './whisper'
 
 const STAGE_FOR: Record<SpeakerId, ProcessProgress['stage']> = {
@@ -35,13 +36,13 @@ export interface RunOptions {
 export async function run(options: RunOptions): Promise<ProcessResult> {
   const { sessionId } = options
   const session = getCompleted(sessionId)
-  if (!session) throw new Error('Registrazione non trovata o già elaborata.')
+  if (!session) throw new Error(t('Registrazione non trovata o già elaborata.'))
 
   const settings = await getSettings()
   const report = (patch: Partial<ProcessProgress> & { stage: ProcessProgress['stage'] }): void =>
     options.onProgress({ sessionId, progress: null, message: '', ...patch })
 
-  report({ stage: 'preparing', message: 'Preparazione dei canali audio…' })
+  report({ stage: 'preparing', message: t('Preparazione dei canali audio…') })
 
   // Resolved before transcribing, so a missing key or model fails in seconds,
   // not after minutes of whisper.
@@ -49,9 +50,9 @@ export async function run(options: RunOptions): Promise<ProcessResult> {
     settings.providers.find((candidate) => candidate.id === options.providerId) ??
     settings.providers.find((candidate) => candidate.id === settings.defaultProviderId) ??
     settings.providers[0]
-  if (!provider) throw new Error('Nessun servizio di riassunto configurato: aggiungine uno nelle impostazioni.')
+  if (!provider) throw new Error(t('Nessun servizio di riassunto configurato: aggiungine uno nelle impostazioni.'))
   if (!provider.model && provider.kind !== 'claude-code' && provider.kind !== 'anthropic') {
-    throw new Error(`"${provider.name}" non ha un modello: sceglilo nelle impostazioni.`)
+    throw new Error(t('"{name}" non ha un modello: sceglilo nelle impostazioni.', { name: provider.name }))
   }
   const llm = await createLlm(provider)
   const summaryModel = provider.model || (provider.kind === 'anthropic' ? DEFAULT_ANTHROPIC_MODEL : 'predefinito')
@@ -59,7 +60,7 @@ export async function run(options: RunOptions): Promise<ProcessResult> {
     'pipeline',
     `riassunto con "${provider.name}" (${provider.kind}, ${summaryModel})${isRemote(provider) ? ` — invio a ${destinationOf(provider)}` : ''}`
   )
-  const summarizing = `Riassunto con ${provider.name}…`
+  const summarizing = t('Riassunto con {name}…', { name: provider.name })
 
   // Identifying the voices only needs the remote channel, so it runs alongside
   // transcription instead of after it: on a 14-minute meeting that hid more
@@ -80,7 +81,7 @@ export async function run(options: RunOptions): Promise<ProcessResult> {
 
   let live: Segment[] | null = null
   if (session.liveTranscript) {
-    report({ stage: 'preparing', message: 'Completamento della trascrizione in diretta…' })
+    report({ stage: 'preparing', message: t('Completamento della trascrizione in diretta…') })
     live = await session.liveTranscript
     // An empty or broken live transcript is no reason to lose the call: redo it.
     if (live && live.length === 0) live = null
@@ -91,12 +92,12 @@ export async function run(options: RunOptions): Promise<ProcessResult> {
   // Transcribe the two channels independently so every line keeps its speaker.
   // Skipped when the live transcript came through whole.
   for (const channel of live ? [] : session.channels) {
-    if (options.signal?.aborted) throw new Error('Elaborazione annullata.')
+    if (options.signal?.aborted) throw new Error(t('Elaborazione annullata.'))
     const who = settings.speakerLabels[channel.speaker]
     report({
       stage: STAGE_FOR[channel.speaker],
       progress: 0,
-      message: `Trascrizione di "${who}"…`
+      message: t('Trascrizione di "{who}"…', { who })
     })
 
     const channelSegments = await transcribe({
@@ -112,7 +113,7 @@ export async function run(options: RunOptions): Promise<ProcessResult> {
         report({
           stage: STAGE_FOR[channel.speaker],
           progress: fraction,
-          message: `Trascrizione di "${who}"… ${Math.round(fraction * 100)}%`
+          message: t('Trascrizione di "{who}"… {v2}%', { who, v2: Math.round(fraction * 100) })
         })
     })
     segments.push(...channelSegments)
@@ -122,11 +123,11 @@ export async function run(options: RunOptions): Promise<ProcessResult> {
   // merged into one.
   let identified = segments
   if (diarizing) {
-    report({ stage: 'identifying-voices', message: 'Riconoscimento degli interlocutori…' })
+    report({ stage: 'identifying-voices', message: t('Riconoscimento degli interlocutori…') })
     identified = assignVoices(segments, await diarizing)
   }
 
-  report({ stage: 'merging', message: 'Ricostruzione del dialogo…' })
+  report({ stage: 'merging', message: t('Ricostruzione del dialogo…') })
   const merged = buildDialogue(identified)
 
   // One playable file of the whole conversation, ready before the result screen
@@ -141,13 +142,13 @@ export async function run(options: RunOptions): Promise<ProcessResult> {
   if (merged.length === 0) {
     const empty = session.channels.filter((channel) => channel.durationMs === 0)
     if (empty.length > 0) {
-      const names = empty.map((channel) => settings.speakerLabels[channel.speaker]).join(' e ')
+      const names = empty.map((channel) => settings.speakerLabels[channel.speaker]).join(t(' e '))
       throw new Error(
-        `Il canale "${names}" non ha ricevuto alcun audio, quindi non c'è nulla da trascrivere. Se si tratta dell'audio di sistema, manca il permesso "Registrazione schermo e audio di sistema": concedilo e riavvia Memodillo.`
+        t('Il canale "{names}" non ha ricevuto alcun audio, quindi non c\'è nulla da trascrivere. Se si tratta dell\'audio di sistema, manca il permesso "Registrazione schermo e audio di sistema": concedilo e riavvia Memodillo.', { names })
       )
     }
     throw new Error(
-      'Nessun parlato riconosciuto nella registrazione. Durante l\'ascolto le barre di livello devono muoversi.'
+      t("Nessun parlato riconosciuto nella registrazione. Durante l'ascolto le barre di livello devono muoversi.")
     )
   }
 
@@ -199,5 +200,8 @@ export async function run(options: RunOptions): Promise<ProcessResult> {
 
 function defaultTitle(): string {
   const now = new Date()
-  return `Registrazione del ${now.toLocaleDateString('it-IT')} alle ${now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`
+  return t('Registrazione del {date} alle {time}', {
+    date: now.toLocaleDateString(locale()),
+    time: now.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
+  })
 }

@@ -1,11 +1,12 @@
 /** Rules about tasks, shared by the interface and, later, by the reminders. */
+import { getLanguage, msg } from './i18n'
 import type { Task, TaskStatus } from './types'
 
 export const TASK_STATUSES: Array<{ id: TaskStatus; label: string; hint: string }> = [
-  { id: 'todo', label: 'Da fare', hint: 'Tocca a te' },
-  { id: 'doing', label: 'In corso', hint: 'Ci stai lavorando' },
-  { id: 'waiting', label: 'In attesa', hint: 'Aspetti qualcun altro' },
-  { id: 'done', label: 'Fatto', hint: 'Chiusi' }
+  { id: 'todo', label: msg('Da fare'), hint: msg('Tocca a te') },
+  { id: 'doing', label: msg('In corso'), hint: msg('Ci stai lavorando') },
+  { id: 'waiting', label: msg('In attesa'), hint: msg('Aspetti qualcun altro') },
+  { id: 'done', label: msg('Fatto'), hint: msg('Chiusi') }
 ]
 
 /** Days without news after which an open task counts as stuck. */
@@ -34,10 +35,21 @@ const ARTICLES: Array<[string, string]> = [
   ["all'", "l'"], ['allo ', 'lo '], ['alla ', 'la '], ['alle ', 'le '], ['agli ', 'gli '], ['ai ', 'i '], ['al ', 'il ']
 ]
 
+/** "Reply from Paolo about the deploy" is about "the deploy". */
+function englishReminder(title: string, name: string | undefined): string {
+  if (!name) return `Hi, I'm writing about “${title}”: any news?`
+  const words = title.split(' ')
+  const start = `${words[0]} ${words[1]} ${name} `.toLowerCase()
+  const asked = /^(reply|answer|response|news|feedback) from /.test(start) && title.toLowerCase().startsWith(start)
+  const topic = asked ? /^(?:about|on|regarding) (.+)$/i.exec(title.slice(start.length))?.[1] : undefined
+  return `Hi ${name}, I'm writing about ${topic ?? `“${title}”`}: any news?`
+}
+
 /** A short, kind message to paste in a chat to ask for news. */
 export function reminderText(task: Pick<Task, 'title' | 'people'>): string {
   const title = task.title.trim()
   const name = task.people[0]
+  if (getLanguage() === 'en') return englishReminder(title, name)
   if (!name) return `Ciao, ti scrivo per «${title}»: hai novità?`
   const prefix = `risposta di ${name} `.toLowerCase()
   if (title.toLowerCase().startsWith(prefix)) {

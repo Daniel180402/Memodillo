@@ -1,16 +1,29 @@
 import { ArrowDown, ArrowUp, Plus, Trash2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
-import { BOARD_TEMPLATES, COLUMN_COLORS, boardProblem, colorOf, columnOfKind, freeName } from '@shared/boards'
+import {
+  BOARD_TEMPLATES,
+  COLUMN_COLORS,
+  boardProblem,
+  colorOf,
+  columnLabel,
+  columnOfKind,
+  freeName,
+  storedColumnName
+} from '@shared/boards'
 import { TASK_STATUSES } from '@shared/tasks'
 import type { Board, BoardColumn, ColumnColor, Task, TaskStatus } from '@shared/types'
 import { errorText } from '../../format'
 import { DOT } from './Board'
+import { msg, t } from '@shared/i18n'
 import { Chip, IconButton, Modal, cn } from './ui'
 
 const withIds = (columns: Array<Omit<BoardColumn, 'id'>>): BoardColumn[] =>
-  columns.map((column) => ({ ...column, id: crypto.randomUUID() }))
+  columns.map((column) => ({ ...column, name: t(column.name), id: crypto.randomUUID() }))
 
-const START = [...BOARD_TEMPLATES, { name: '', columns: [{ name: '', kind: 'todo' as const }, { name: 'Fatto', kind: 'done' as const }] }]
+/** The names as they read in the language of the interface. */
+const shown = (column: BoardColumn): BoardColumn => ({ ...column, name: columnLabel(column.name) })
+
+const START = [...BOARD_TEMPLATES, { name: '', columns: [{ name: '', kind: 'todo' as const }, { name: msg('Fatto'), kind: 'done' as const }] }]
 
 /** Creates a board, or changes the name and the columns of one. */
 export function BoardDialog({
@@ -34,14 +47,14 @@ export function BoardDialog({
 }): React.JSX.Element {
   const [id] = useState(() => board?.id ?? crypto.randomUUID())
   const [template, setTemplate] = useState(board ? -1 : 0)
-  const [name, setName] = useState(() => board?.name ?? freeName(START[0].name, others))
-  const [columns, setColumns] = useState<BoardColumn[]>(() => board?.columns ?? withIds(START[0].columns))
+  const [name, setName] = useState(() => board?.name ?? freeName(t(START[0].name), others))
+  const [columns, setColumns] = useState<BoardColumn[]>(() => board?.columns.map(shown) ?? withIds(START[0].columns))
   /** Removed columns that still hold tasks, and the column chosen for them. */
   const [removed, setRemoved] = useState<Array<{ column: BoardColumn; index: number; to: string | null }>>([])
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
-  const draft: Board = { id, name, columns }
+  const draft: Board = { id, name, columns: columns.map((column) => ({ ...column, name: storedColumnName(column.name) })) }
   const problem = boardProblem(draft, others)
   const held = (column: BoardColumn): number => tasks.filter((task) => task.columnId === column.id).length
   const destination = ({ column, to }: (typeof removed)[number]): string =>
@@ -75,7 +88,7 @@ export function BoardDialog({
   }
 
   return (
-    <Modal title={board ? 'Modifica board' : 'Nuova board'} onClose={onClose}>
+    <Modal title={board ? t('Modifica board') : t('Nuova board')} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -84,7 +97,7 @@ export function BoardDialog({
       >
         {!board && (
           <div className="field mb-4">
-            <span className="text-muted">Parti da</span>
+            <span className="text-muted">{t('Parti da')}</span>
             <div className="flex flex-wrap gap-1.5">
               {START.map((item, index) => (
                 <Chip
@@ -92,76 +105,76 @@ export function BoardDialog({
                   active={index === template}
                   onClick={() => {
                     setTemplate(index)
-                    setName(item.name && freeName(item.name, others))
+                    setName(item.name && freeName(t(item.name), others))
                     setColumns(withIds(item.columns))
                   }}
                 >
-                  {item.name || 'Da zero'}
+                  {item.name ? t(item.name) : t('Da zero')}
                 </Chip>
               ))}
             </div>
           </div>
         )}
         <label className="field">
-          <span>Nome</span>
+          <span>{t('Nome')}</span>
           <input
             type="text"
             value={name}
             maxLength={60}
-            placeholder="Es. Candidature"
+            placeholder={t('Es. Candidature')}
             onChange={(event) => setName(event.target.value)}
           />
         </label>
 
         <div className="field">
-          <span className="text-muted">Colonne</span>
+          <span className="text-muted">{t('Colonne')}</span>
           <ol className="m-0 flex list-none flex-col gap-2 p-0">
             {columns.map((column, index) => {
-              const label = column.name.trim() || `colonna ${index + 1}`
+              const label = column.name.trim() || t('colonna {v1}', { v1: index + 1 })
               return (
                 <li key={column.id} className="flex items-center gap-1.5">
                   <ColorPicker
-                    label={`Colore di ${label}`}
+                    label={t('Colore di {label}', { label })}
                     value={colorOf(column)}
                     onChange={(color) => change(index, { color })}
                   />
                   <input
                     type="text"
                     className="min-w-0 flex-1"
-                    aria-label={`Nome della colonna ${index + 1}`}
+                    aria-label={t('Nome della colonna {v1}', { v1: index + 1 })}
                     value={column.name}
                     maxLength={40}
-                    placeholder="Nome della colonna"
+                    placeholder={t('Nome della colonna')}
                     onChange={(event) => change(index, { name: event.target.value })}
                   />
                   <select
                     className="w-32 shrink-0"
-                    aria-label={`Tipo di ${label}`}
+                    aria-label={t('Tipo di {label}', { label })}
                     value={column.kind}
                     onChange={(event) => change(index, { kind: event.target.value as TaskStatus })}
                   >
                     {TASK_STATUSES.map((status) => (
                       <option key={status.id} value={status.id}>
-                        {status.label}
+                        {t(status.label)}
                       </option>
                     ))}
                   </select>
                   <IconButton
-                    label={`Sposta prima ${label}`}
+                    label={t('Sposta prima {label}', { label })}
                     disabled={index === 0}
                     onClick={() => shift(index, -1)}
                   >
                     <ArrowUp size={15} />
                   </IconButton>
                   <IconButton
-                    label={`Sposta dopo ${label}`}
+                    label={t('Sposta dopo {label}', { label })}
                     disabled={index === columns.length - 1}
                     onClick={() => shift(index, 1)}
                   >
                     <ArrowDown size={15} />
                   </IconButton>
                   <IconButton
-                    label={`Elimina ${label}`}
+                    label={t('Elimina {label}', { label })}
                     disabled={columns.length <= 2}
                     onClick={() => remove(index)}
                   >
@@ -176,10 +189,10 @@ export function BoardDialog({
             className="btn btn--ghost mt-2 inline-flex items-center gap-1.5"
             onClick={() => setColumns((previous) => [...previous, ...withIds([{ name: '', kind: 'doing' }])])}
           >
-            <Plus size={15} /> Aggiungi colonna
+            <Plus size={15} /> {t('Aggiungi colonna')}
           </button>
           <p className="m-0 mt-1 text-[12.5px] text-faint">
-            Il nome è libero. Il tipo dice come trattare i task: quali contare come aperti e dopo quanto segnalarli fermi.
+            {t('Il nome è libero. Il tipo dice come trattare i task: quali contare come aperti e dopo quanto segnalarli fermi.')}
           </p>
         </div>
 
@@ -188,11 +201,13 @@ export function BoardDialog({
           return (
             <div key={item.column.id} className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-raised px-3 py-2">
               <span className="min-w-0 flex-1 text-[13px]">
-                “{item.column.name}” ha {count} task: {count === 1 ? 'spostalo' : 'spostali'} in
+                {count === 1
+                  ? t('“{name}” ha 1 task: spostalo in', { name: item.column.name })
+                  : t('“{name}” ha {count} task: spostali in', { name: item.column.name, count })}
               </span>
               <select
                 className="w-40 shrink-0"
-                aria-label={`Dove spostare i task di ${item.column.name}`}
+                aria-label={t('Dove spostare i task di {name}', { name: item.column.name })}
                 value={destination(item)}
                 onChange={(event) =>
                   setRemoved((previous) =>
@@ -202,12 +217,12 @@ export function BoardDialog({
               >
                 {columns.map((column) => (
                   <option key={column.id} value={column.id}>
-                    {column.name || 'Senza nome'}
+                    {column.name || t('Senza nome')}
                   </option>
                 ))}
               </select>
               <IconButton
-                label={`Tieni ${item.column.name}`}
+                label={t('Tieni {name}', { name: item.column.name })}
                 onClick={() => {
                   setRemoved((previous) => previous.filter((other) => other !== item))
                   setColumns((previous) => [...previous.slice(0, item.index), item.column, ...previous.slice(item.index)])
@@ -221,7 +236,7 @@ export function BoardDialog({
 
         <div className="row row--wrap" style={{ marginTop: 18 }}>
           <button type="submit" className="btn btn--primary" disabled={problem !== null || saving}>
-            {saving ? 'Salvataggio…' : board ? 'Salva' : 'Crea board'}
+            {saving ? t('Salvataggio…') : board ? t('Salva') : t('Crea board')}
           </button>
           <span role="status" className={cn('text-[12.5px]', failure ? 'text-danger' : 'text-muted')}>
             {failure ?? problem}
@@ -229,7 +244,7 @@ export function BoardDialog({
           <span className="spacer" />
           {onDelete && (
             <button type="button" className="btn btn--danger inline-flex items-center gap-2" onClick={onDelete}>
-              <Trash2 size={14} /> Elimina board
+              <Trash2 size={14} /> {t('Elimina board')}
             </button>
           )}
         </div>
@@ -260,7 +275,7 @@ function ColorPicker({
       >
         {COLUMN_COLORS.map((color) => (
           <option key={color.id} value={color.id}>
-            {color.label}
+            {t(color.label)}
           </option>
         ))}
       </select>

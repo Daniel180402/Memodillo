@@ -1,4 +1,5 @@
 import { formatDuration } from '../format'
+import { t } from '@shared/i18n'
 import type { AudioPlayer as Player } from '../audio/useAudioPlayer'
 
 const RATES = [1, 1.25, 1.5, 2]
@@ -18,8 +19,8 @@ export function AudioPlayer({ player }: { player: Player }): React.JSX.Element |
         type="button"
         className="player__play"
         onClick={player.toggle}
-        aria-label={player.playing ? 'Pausa' : 'Riproduci'}
-        title={player.playing ? 'Pausa' : 'Riproduci'}
+        aria-label={player.playing ? t('Pausa') : t('Riproduci')}
+        title={player.playing ? t('Pausa') : t('Riproduci')}
       >
         {player.playing ? '❚❚' : '▶'}
       </button>
@@ -28,7 +29,7 @@ export function AudioPlayer({ player }: { player: Player }): React.JSX.Element |
         type="button"
         className="btn btn--ghost player__skip"
         onClick={() => player.skip(-10)}
-        title="Indietro di 10 secondi"
+        title={t('Indietro di 10 secondi')}
       >
         −10s
       </button>
@@ -44,7 +45,7 @@ export function AudioPlayer({ player }: { player: Player }): React.JSX.Element |
           step={0.1}
           value={Math.min(player.currentTime, duration || 0)}
           onChange={(event) => player.seek(Number(event.target.value))}
-          aria-label="Posizione nella registrazione"
+          aria-label={t('Posizione nella registrazione')}
           disabled={duration === 0}
         />
       </div>
@@ -55,7 +56,7 @@ export function AudioPlayer({ player }: { player: Player }): React.JSX.Element |
         type="button"
         className="btn btn--ghost player__skip"
         onClick={() => player.skip(10)}
-        title="Avanti di 10 secondi"
+        title={t('Avanti di 10 secondi')}
       >
         +10s
       </button>
@@ -64,7 +65,7 @@ export function AudioPlayer({ player }: { player: Player }): React.JSX.Element |
         type="button"
         className="btn btn--ghost player__rate"
         onClick={() => player.setRate(RATES[(RATES.indexOf(player.rate) + 1) % RATES.length])}
-        title="Velocità di riproduzione"
+        title={t('Velocità di riproduzione')}
       >
         {player.rate}×
       </button>

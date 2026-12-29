@@ -6,16 +6,17 @@
  * own; a name that was changed or typed by hand is resolved here.
  */
 import { TASK_STATUSES } from './tasks'
+import { getLanguage, msg, t, translate } from './i18n'
 import type { Board, BoardColumn, ColumnColor, TaskStatus } from './types'
 
 export const COLUMN_COLORS: Array<{ id: ColumnColor; label: string }> = [
-  { id: 'orange', label: 'Arancione' },
-  { id: 'yellow', label: 'Giallo' },
-  { id: 'green', label: 'Verde' },
-  { id: 'blue', label: 'Blu' },
-  { id: 'violet', label: 'Viola' },
-  { id: 'red', label: 'Rosso' },
-  { id: 'grey', label: 'Grigio' }
+  { id: 'orange', label: msg('Arancione') },
+  { id: 'yellow', label: msg('Giallo') },
+  { id: 'green', label: msg('Verde') },
+  { id: 'blue', label: msg('Blu') },
+  { id: 'violet', label: msg('Viola') },
+  { id: 'red', label: msg('Rosso') },
+  { id: 'grey', label: msg('Grigio') }
 ]
 
 const KIND_COLOR: Record<TaskStatus, ColumnColor> = { todo: 'orange', doing: 'yellow', waiting: 'grey', done: 'green' }
@@ -30,31 +31,31 @@ export const DEFAULT_BOARD: Board = {
 }
 
 export const BOARD_TEMPLATES: Array<{ name: string; columns: Array<Omit<BoardColumn, 'id'>> }> = [
-  { name: 'Lavoro', columns: TASK_STATUSES.map(({ id, label }) => ({ name: label, kind: id })) },
+  { name: msg('Lavoro'), columns: TASK_STATUSES.map(({ id, label }) => ({ name: label, kind: id })) },
   {
-    name: 'Candidature',
+    name: msg('Candidature'),
     columns: [
-      { name: 'Da inviare', kind: 'todo' },
-      { name: 'Inviata', kind: 'waiting' },
-      { name: 'Colloquio', kind: 'doing' },
-      { name: 'Offerta', kind: 'doing', color: 'blue' },
-      { name: 'Chiusa', kind: 'done' }
+      { name: msg('Da inviare'), kind: 'todo' },
+      { name: msg('Inviata'), kind: 'waiting' },
+      { name: msg('Colloquio'), kind: 'doing' },
+      { name: msg('Offerta'), kind: 'doing', color: 'blue' },
+      { name: msg('Chiusa'), kind: 'done' }
     ]
   },
   {
-    name: 'Contenuti',
+    name: msg('Contenuti'),
     columns: [
-      { name: 'Idea', kind: 'todo' },
-      { name: 'Bozza', kind: 'doing' },
-      { name: 'Revisione', kind: 'waiting' },
-      { name: 'Pubblicato', kind: 'done' }
+      { name: msg('Idea'), kind: 'todo' },
+      { name: msg('Bozza'), kind: 'doing' },
+      { name: msg('Revisione'), kind: 'waiting' },
+      { name: msg('Pubblicato'), kind: 'done' }
     ]
   },
   {
-    name: 'Semplice',
+    name: msg('Semplice'),
     columns: [
-      { name: 'Da fare', kind: 'todo' },
-      { name: 'Fatto', kind: 'done' }
+      { name: msg('Da fare'), kind: 'todo' },
+      { name: msg('Fatto'), kind: 'done' }
     ]
   }
 ]
@@ -66,6 +67,19 @@ export interface Place {
 
 export const sameLabel = (a: string, b: string): boolean =>
   a.trim().normalize('NFC').toLowerCase() === b.trim().normalize('NFC').toLowerCase()
+
+/**
+ * The usual columns keep their Italian names in the files, whatever the
+ * language of the interface: changing it must not rewrite anyone's tasks.
+ */
+export const columnLabel = (name: string): string =>
+  TASK_STATUSES.some(({ label }) => label === name) ? t(name) : name
+
+/** The way back: what a column typed in the interface is called in the files. */
+export function storedColumnName(name: string): string {
+  if (getLanguage() === 'it') return name
+  return TASK_STATUSES.find(({ label }) => sameLabel(t(label), name))?.label ?? name
+}
 
 /** By the name it has now, then by one it had before. */
 function named<T extends { name: string; was?: string[] }>(items: T[], name: string): T | undefined {
@@ -95,7 +109,10 @@ export function columnOfKind(board: Board, kind: TaskStatus): BoardColumn {
 /** The place a task's header names, or the closest one. */
 export function locate(boards: Board[], stored: { board: string; column: string; closed: boolean }): Place {
   const board = named(boards, stored.board) ?? boards[0]
-  const known = TASK_STATUSES.find(({ id, label }) => sameLabel(label, stored.column) || id === stored.column.trim())
+  const known = TASK_STATUSES.find(
+    ({ id, label }) =>
+      sameLabel(label, stored.column) || sameLabel(translate('en', label), stored.column) || id === stored.column.trim()
+  )
   const column =
     named(board.columns, stored.column) ?? columnOfKind(board, known?.id ?? (stored.closed ? 'done' : 'todo'))
   return { board, column }
@@ -117,15 +134,15 @@ export function placeById(boards: Board[], boardId: string, columnId: string): P
 
 /** Why a board cannot be saved, in words for the user; null when it can. */
 export function boardProblem(board: Board, others: Board[]): string | null {
-  if (!board.name.trim()) return 'Dai un nome alla board.'
-  if (others.some((other) => sameLabel(other.name, board.name))) return 'C’è già una board con questo nome.'
-  if (board.columns.some((column) => !column.name.trim())) return 'Dai un nome a ogni colonna.'
+  if (!board.name.trim()) return t('Dai un nome alla board.')
+  if (others.some((other) => sameLabel(other.name, board.name))) return t('C’è già una board con questo nome.')
+  if (board.columns.some((column) => !column.name.trim())) return t('Dai un nome a ogni colonna.')
   const twin = board.columns.find((column, index) =>
     board.columns.slice(0, index).some((other) => sameLabel(other.name, column.name))
   )
-  if (twin) return `Due colonne si chiamano “${twin.name.trim()}”.`
-  if (!board.columns.some((column) => column.kind !== 'done')) return 'Serve almeno una colonna per i task aperti.'
-  if (!board.columns.some((column) => column.kind === 'done')) return 'Serve almeno una colonna di tipo “Fatto”.'
+  if (twin) return t('Due colonne si chiamano “{name}”.', { name: columnLabel(twin.name.trim()) })
+  if (!board.columns.some((column) => column.kind !== 'done')) return t('Serve almeno una colonna per i task aperti.')
+  if (!board.columns.some((column) => column.kind === 'done')) return t('Serve almeno una colonna di tipo “Fatto”.')
   return null
 }
 

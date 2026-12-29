@@ -18,6 +18,7 @@ import {
   startSystemAudio,
   type SystemAudioStream
 } from './sysaudio'
+import { t } from '@shared/i18n'
 import { WavWriter } from './wav'
 
 export interface CompletedChannel {
@@ -88,7 +89,7 @@ export async function start(
   options: StartRecordingOptions,
   hooks: RecorderHooks
 ): Promise<StartOutcome> {
-  if (active) throw new Error('Una registrazione è già in corso.')
+  if (active) throw new Error(t('Una registrazione è già in corso.'))
 
   const id = randomUUID()
   const settings = await getSettings()
@@ -215,7 +216,7 @@ export function elapsedMs(): number {
 
 export async function stop(): Promise<RecordingResult> {
   const session = active
-  if (!session) throw new Error('Nessuna registrazione in corso.')
+  if (!session) throw new Error(t('Nessuna registrazione in corso.'))
   active = null
   lastLevelSent.clear()
 

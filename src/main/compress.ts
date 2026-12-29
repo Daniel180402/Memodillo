@@ -1,6 +1,7 @@
 import { readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { Encoder } from '@evan/opus'
 import { ArrayBufferTarget, Muxer } from 'webm-muxer'
+import { t } from '@shared/i18n'
 import { SAMPLE_RATE } from '@shared/types'
 
 const WAV_HEADER_BYTES = 44
@@ -28,7 +29,7 @@ export async function wavToWebm(wavPath: string, webmPath: string): Promise<Comp
   const wav = await readFile(wavPath)
   const pcm = wav.subarray(WAV_HEADER_BYTES)
   const frames = Math.floor(pcm.length / 2 / FRAME_SAMPLES)
-  if (frames === 0) throw new Error('Registrazione troppo breve per essere compressa.')
+  if (frames === 0) throw new Error(t('Registrazione troppo breve per essere compressa.'))
 
   const encoder = new Encoder({ channels: 1, sample_rate: SAMPLE_RATE, application: 'voip' })
   encoder.bitrate = BITRATE

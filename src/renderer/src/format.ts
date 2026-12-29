@@ -1,3 +1,5 @@
+import { locale } from '@shared/i18n'
+
 /** 01:23 for short recordings, 1:02:03 once it passes an hour. */
 export function formatDuration(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000))
@@ -16,7 +18,7 @@ export function formatBytes(bytes: number): string {
 }
 
 export function formatDate(timestamp: number): string {
-  return new Date(timestamp).toLocaleString('it-IT', {
+  return new Date(timestamp).toLocaleString(locale(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
