@@ -17,7 +17,7 @@
  * Free of Electron, so the test runner can exercise it.
  */
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { cp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, relative } from 'node:path'
 import type {
@@ -379,11 +379,14 @@ export class Vault {
     reserved: string[] = [],
     naming: NoteNaming = 'title'
   ): string {
+    // Compared by name, not by asking the disk: Linux would accept two names that
+    // differ only by case, and clash once the folder is synced to a Mac.
+    const present = existsSync(parent) ? readdirSync(parent) : []
     const name = uniqueName(base, naming, (candidate) => {
       const file = `${candidate}${extension}`
       if (reserved.some((taken) => sameName(taken, file))) return true
       if (current && dirname(current) === parent && sameName(basename(current), file)) return false
-      return existsSync(join(parent, file))
+      return present.some((taken) => sameName(taken, file))
     })
     return `${name}${extension}`
   }
