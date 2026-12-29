@@ -17,13 +17,10 @@ export const modelsDir = (): string => ensure(join(root(), 'models'))
 export const sessionDir = (sessionId: string): string =>
   ensure(join(root(), 'sessions', sessionId))
 
-/** Default home of saved notes, when no custom folder is set. */
-export const defaultNotesRoot = (): string => join(root(), 'notes')
+/** Default home of the projects, in plain sight so other apps can open them too. */
+export const defaultVaultRoot = (): string =>
+  process.env.MEMODILLO_VAULT || join(app.getPath('documents'), 'Memodillo')
 
-/** Where notes saved before folders were configurable live: notes/<id>. */
-export const legacyNoteDir = (noteId: string): string => join(defaultNotesRoot(), noteId)
-
-export const libraryFile = (): string => join(root(), 'library.json')
 export const settingsFile = (): string => join(root(), 'settings.json')
 
 /** Directory holding the bundled native helpers, in dev and when packaged. */

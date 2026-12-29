@@ -18,16 +18,20 @@ import { logLine, logPath } from './log'
 import * as llm from './llm'
 import * as ollama from './ollama'
 import * as secrets from './secrets'
-import { defaultNotesRoot, root, sessionDir } from './paths'
+import { defaultVaultRoot, root, sessionDir } from './paths'
 import * as pipeline from './pipeline'
 import * as recorder from './recorder'
 import * as storage from './storage'
 import * as store from './store'
 import * as sysaudio from './sysaudio'
+import { SUMMARY_FILE } from './vault'
 import * as whisper from './whisper'
+import { registerWorkspaceIpc } from './workspace-ipc'
 
 // Must run before anything resolves userData, which derives from the app name.
 app.setName('Memodillo')
+// Lets a trial run keep its own data, away from the real one.
+if (process.env.MEMODILLO_USER_DATA) app.setPath('userData', process.env.MEMODILLO_USER_DATA)
 // Must run before the app is ready, or the scheme loses its streaming privilege.
 registerAudioScheme()
 
@@ -366,12 +370,12 @@ function registerIpc(): void {
   )
   ipcMain.handle('notes:delete', (_event, id: string) => store.deleteNote(id))
   ipcMain.handle('notes:reveal', (_event, id: string) => {
-    shell.showItemInFolder(join(store.noteDirFor(id), 'summary.md'))
+    shell.showItemInFolder(join(store.noteDirFor(id), SUMMARY_FILE))
   })
-  ipcMain.handle('notes:defaultDirectory', () => defaultNotesRoot())
+  ipcMain.handle('notes:defaultDirectory', () => defaultVaultRoot())
   ipcMain.handle('notes:chooseDirectory', async () => {
     const options: Electron.OpenDialogOptions = {
-      title: 'Cartella delle note',
+      title: 'Cartella dei progetti',
       properties: ['openDirectory', 'createDirectory']
     }
     const result = mainWindow
@@ -472,6 +476,7 @@ if (!app.requestSingleInstanceLock()) {
     configureSession()
     handleAudioRequests()
     registerIpc()
+    registerWorkspaceIpc(() => mainWindow)
     createWindow()
     void runSelfTestIfRequested()
 

@@ -27,12 +27,71 @@ export interface Folder {
   createdAt: number
 }
 
+/** Where a task stands; also the columns of the board. */
+export type TaskStatus = 'todo' | 'doing' | 'waiting' | 'done'
+
+export interface Task {
+  id: string
+  /** Project it belongs to; null when unfiled. */
+  projectId: string | null
+  title: string
+  status: TaskStatus
+  people: string[]
+  link: string
+  /** Free text, the body of the Markdown file. */
+  note: string
+  createdAt: number
+  doneAt: number | null
+  /** Last recorded change; null means never, so `createdAt` counts. */
+  lastActivityAt: number | null
+  /** Do not ask about this task before this moment. */
+  nextCheckAt: number | null
+  /** Ids of the recordings and pages tied to it. */
+  recordings: string[]
+  pages: string[]
+}
+
+export type TaskPatch = Partial<Omit<Task, 'id' | 'createdAt' | 'doneAt' | 'lastActivityAt'>>
+
+export interface PageMeta {
+  id: string
+  projectId: string | null
+  title: string
+  createdAt: number
+  updatedAt: number
+  excerpt: string
+}
+
+/** A page of notes: one Markdown file. */
+export interface Page extends PageMeta {
+  body: string
+}
+
+export type PagePatch = Partial<Pick<Page, 'title' | 'body' | 'projectId'>>
+
+/** Everything the projects hold, as read from disk. */
+export interface Workspace {
+  projects: Folder[]
+  tasks: Task[]
+  pages: PageMeta[]
+}
+
+export interface ImportReport {
+  projects: number
+  recordings: number
+  pages: number
+  tasks: number
+  /** Already imported earlier, left alone. */
+  skipped: number
+  failed: string[]
+}
+
 /** How a note's folder on disk is named: as typed, or lowercase_with_underscores. */
 export type NoteNaming = 'title' | 'snake'
 
 export interface NoteMeta {
   id: string
-  /** Absolute folder holding the note's files; absent on notes saved before it was configurable. */
+  /** Absolute folder holding the note's files. */
   dir?: string
   folderId: string | null
   title: string
